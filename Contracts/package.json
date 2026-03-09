@@ -1,0 +1,35 @@
+{
+  "name": "contracts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "compile": "npx hardhat compile",
+    "test": "forge test -vvv",
+    "test:fork": "forge test --fork-url https://api.avax.network/ext/bc/C/rpc -vvv",
+    "test:fork:match": "forge test --fork-url https://api.avax.network/ext/bc/C/rpc -vvv --match-contract PulsarForkTest",
+    "test:hardhat": "npx hardhat test",
+    "coverage": "forge coverage --fork-url https://api.avax.network/ext/bc/C/rpc",
+    "coverage:core": "forge coverage --no-match-coverage \"DebtRepaymentStrategy|DeltaNeutralizerStrategy|MaverickChaserStrategy|PulsarToken|Mock\" --no-match-path \"*MaverickChaser*\" --fork-url https://api.avax.network/ext/bc/C/rpc --fork-block-number 79609700",
+    "fork": "anvil --fork-url https://api.avax.network/ext/bc/C/rpc --chain-id 43114",
+    "demo": "bash scripts/run-demo.sh",
+    "clean": "npx hardhat clean && forge clean"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-foundry": "^1.2.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^17.3.1",
+    "ethers": "^6.16.0",
+    "hardhat": "^2.28.6",
+    "hardhat-deploy": "^0.12.4",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "type": "module",
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}

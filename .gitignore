@@ -1,0 +1,42 @@
+# Selective sync: only inclusion
+/*
+!/Contracts/
+!/Frontend/
+!/.gitignore
+!/README.md
+
+# Explicitly ignore root docs requested
+/PULSAR_Overview.md
+/PULSAR_Strategies.md
+/PULSAR_ContractArchitecture.md
+/AVALANCHE_Documentation.md
+
+# Sensitive files and AI agent data
+**/.env*
+**/.agent/
+**/.agents/
+**/skills-lock.json
+
+# Dependency directories
+**/node_modules/
+
+# Next.js / Frontend
+**/Frontend/.next/
+**/Frontend/dist/
+**/Frontend/build/
+
+# Hardhat / Foundry / Contracts
+**/Contracts/artifacts/
+**/Contracts/cache/
+**/Contracts/cache_forge/
+**/Contracts/out/
+**/Contracts/coverage/
+**/Contracts/coverage.json
+**/Contracts/coverage.txt
+**/Contracts/*.log
+**/Contracts/typechain/
+**/Contracts/typechain-types/
+
+# OS files
+.DS_Store
+Thumbs.db
