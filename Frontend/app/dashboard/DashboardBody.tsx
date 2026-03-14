@@ -635,11 +635,11 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                 filteredPositions.map((position: ProtocolPosition) => (
                   <div
                     key={position.id}
-                    className={`bg-linear-to-br from-${
+                    className={`bg-white/40 backdrop-blur-md p-4 rounded-3xl border ${
                       parseFloat(position.healthFactor) < 1.1
-                        ? "red-50"
-                        : "white"
-                    } to-gray-50 p-4 rounded-3xl border border-gray-200 hover:shadow-lg transition-all duration-300`}>
+                        ? "border-red-300/50 bg-red-50/20"
+                        : "border-white/50"
+                    } shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-300`}>
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                       <div className="w-full">
                         <div className="flex items-center gap-3 mb-2">
@@ -857,7 +857,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                   {strategies.map((strategy: Strategy) => (
                     <div
                       key={strategy.id}
-                      className="mb-auto bg-linear-to-br from-white to-gray-50 p-4 rounded-3xl border border-gray-200 hover:shadow-lg transition-all duration-200 hover:border-orange-300">
+                      className="mb-auto bg-white/40 backdrop-blur-md p-4 rounded-3xl border border-white/50 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-200 hover:border-orange-300/50">
                       <div className="flex items-start justify-between gap-1 mb-3">
                         <div className="grid w-full items-center gap-1 text-md border-b pb-2">
                           <h4 className="text-xl text-gray-900">
@@ -1020,7 +1020,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
 
             <div className="flex flex-1 flex-col space-y-4 justify-between">
               {/* Strat 1: Conservative */}
-              <div className="group p-5 rounded-3xl border border-gray-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-linear-to-r from-emerald-50/50 to-white hover:border-emerald-200 hover:shadow-lg transition-all duration-300">
+              <div className="group p-5 rounded-3xl border border-white/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 hover:border-emerald-200/50 transition-all duration-300">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold uppercase tracking-wider">
@@ -1056,7 +1056,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
               </div>
 
               {/* Strat 2: Balanced */}
-              <div className="group p-5 rounded-3xl border border-gray-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-linear-to-r from-orange-50/50 to-white hover:border-orange-200 hover:shadow-lg transition-all duration-300">
+              <div className="group p-5 rounded-3xl border border-white/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 hover:border-orange-200/50 transition-all duration-300">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="px-2.5 py-1 bg-orange-100 text-orange-700 rounded-lg text-xs font-bold uppercase tracking-wider">
@@ -1092,7 +1092,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
               </div>
 
               {/* Strat 3: Aggressive */}
-              <div className="group p-5 rounded-3xl border border-gray-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-linear-to-r from-red-50/50 to-white hover:border-red-200 hover:shadow-lg transition-all duration-300">
+              <div className="group p-5 rounded-3xl border border-white/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-white/40 backdrop-blur-md shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 hover:border-red-200/50 transition-all duration-300">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-bold uppercase tracking-wider">

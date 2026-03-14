@@ -144,7 +144,7 @@ export default function Home() {
       </section>
 
       {/* Stats Section */}
-      <section className="py-24 rounded-[3rem] mt-12 mx-6 relative overflow-hidden">
+      <section className="py-24 rounded-[3rem] mt-12 relative overflow-hidden max-w-[1200px] mx-auto">
         {/* Subtle decorative background - dots pattern */}
         <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] opacity-30 pointer-events-none" />
 
@@ -165,8 +165,10 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-24">
-        <div className="max-w-[1000px] mx-auto px-4">
+      <section
+        id="features"
+        className="py-24 max-w-[1200px] mx-auto rounded-4xl">
+        <div className="max-w-[1000px] mx-auto px-4 sm:px-0">
           <div className="text-center mb-20">
             <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8 tracking-tight">
               Liquidation Prevention as a Service
@@ -182,7 +184,7 @@ export default function Home() {
             {features.map((feature, index) => (
               <div
                 key={index}
-                className="flex flex-col sm:flex-row group relative bg-white/70 backdrop-blur-xl rounded-4xl  shadow-sm border border-white/20 hover:shadow-xl hover:shadow-gray-200/50 transition-all duration-500 hover:-translate-y-1 overflow-hidden">
+                className="flex flex-col sm:flex-row group relative bg-white/40 backdrop-blur-xl rounded-4xl  shadow-sm border border-white/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-500 hover:-translate-y-1 overflow-hidden">
                 <div className="w-full h-full sm:max-w-[140px] rounded-4xl rounded-b-none sm:rounded-none flex items-center justify-center text-red-600  shadow-sm overflow-hidden">
                   {feature.icon}
                 </div>
@@ -201,173 +203,170 @@ export default function Home() {
       </section>
 
       {/* Protection System Section */}
-      <section className="py-32 bg-linear-to-b from-white to-gray-50/50 rounded-[3rem] mt-12 mx-6 relative overflow-hidden">
+      <section className="py-24 px-6 sm:px-8 z-10 bg-white/70 max-w-[1200px] mx-auto rounded-4xl mt-12 relative overflow-hidden">
         {/* Subtle decorative background - light orange glow */}
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-orange-100/40 rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="text-center mb-24">
-            <div className="inline-flex mb-8 items-center px-4 py-1.5 bg-orange-50 border border-orange-100 text-orange-600 rounded-full text-[10px] font-black uppercase tracking-widest">
-              Security Protocol
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-8 tracking-tighter">
-              A New Standard <br></br> in Automated Security
-            </h2>
-            <p className="text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed font-medium">
-              Pulsar's multi-layered infrastructure shields your capital from
-              liquidation risks through low-latency monitoring and x402
-              execution.
-            </p>
+        <div className="text-center mb-20">
+          <div className="inline-flex mb-8 items-center px-4 py-1.5 bg-orange-50 border border-orange-100 text-orange-600 rounded-full text-[10px] font-black uppercase tracking-widest">
+            Security Protocol
           </div>
+          <h2 className="text-4xl md:text-5xl font-black text-gray-900 mb-8 tracking-tighter">
+            A New Standard <br></br> in Automated Security
+          </h2>
+          <p className="text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed font-medium">
+            Pulsar's multi-layered infrastructure shields your capital from
+            liquidation risks through low-latency monitoring and x402 execution.
+          </p>
+        </div>
 
-          <div className="grid lg:grid-cols-12 gap-8">
-            {/* Left Column - Main Features */}
-            <div className="lg:col-span-7 flex flex-col gap-8 md:gap-16 md:py-16">
-              {/* Instant Protection Card */}
-              <div className="flex-1 relative overflow-hidden group p-8 bg-white/60  rounded-4xl border border-white hover:border-orange-200 transition-all duration-500 hover:shadow-2xl hover:shadow-orange-100/30">
-                <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
-                  <div className="w-20 h-20 shrink-0 bg-linear-to-br from-orange-50 to-white rounded-2xl flex items-center justify-center text-orange-600 border border-orange-200 shadow-sm group-hover:scale-110 transition-transform duration-500">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      className="w-10 h-10">
-                      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                      <path d="M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -19.995 .324l-.005 -.324l.004 -.28c.148 -5.393 4.566 -9.72 9.996 -9.72zm.01 13l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-.01 -8a1 1 0 0 0 -.993 .883l-.007 .117v4l.007 .117a1 1 0 0 0 1.986 0l.007 -.117v-4l-.007 -.117a1 1 0 0 0 -.993 -.883z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-xl sm:text-4xl font-black text-orange-600 tracking-tight">
-                          Active Sentinel
-                        </h3>
-                        <div className="flex items-center gap-2">
-                          <span className="relative flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                          </span>
-                        </div>
-                      </div>
-                      <p className="text-gray-500 text-base sm:text-lg leading-relaxed font-medium mb-4">
-                        Continuous monitoring of position ratios with instant
-                        triggers to prevent liquidations in real-time.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {["24/7 Radar", "Sub-Second Latency"].map((tag, i) => (
-                        <div
-                          key={i}
-                          className="text-sm font-bold text-orange-600 bg-orange-50/50 px-2.5 py-1 rounded-4xl border border-orange-100">
-                          {tag}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+        <div className="grid lg:grid-cols-12 gap-8">
+          {/* Left Column - Main Features */}
+          <div className="lg:col-span-7 flex flex-col gap-8 md:gap-16 md:py-16">
+            {/* Instant Protection Card */}
+            <div className="flex-1 relative overflow-hidden group p-8 bg-white/40 backdrop-blur-md rounded-4xl border border-white/50 hover:border-orange-200/50 hover:bg-white/50 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+              <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
+                <div className="w-20 h-20 shrink-0 bg-linear-to-br from-orange-50 to-white rounded-2xl flex items-center justify-center text-orange-600 border border-orange-200 shadow-sm group-hover:scale-110 transition-transform duration-500">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="w-10 h-10">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                    <path d="M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -19.995 .324l-.005 -.324l.004 -.28c.148 -5.393 4.566 -9.72 9.996 -9.72zm.01 13l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-.01 -8a1 1 0 0 0 -.993 .883l-.007 .117v4l.007 .117a1 1 0 0 0 1.986 0l.007 -.117v-4l-.007 -.117a1 1 0 0 0 -.993 -.883z" />
+                  </svg>
                 </div>
-              </div>
-
-              {/* Agentic Defense Card */}
-              <div className="flex-1 relative overflow-hidden group p-8 bg-white/60  rounded-4xl border border-white hover:border-red-200 transition-all duration-500 hover:shadow-2xl hover:shadow-red-50/30">
-                <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
-                  <div className="w-20 h-20 shrink-0 bg-linear-to-br from-red-50 to-white rounded-2xl flex items-center justify-center text-red-500 border border-red-100 shadow-sm group-hover:scale-110 transition-transform duration-500">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      className=" w-10 h-10">
-                      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                      <path d="M10.04 4.305c2.195 -.667 4.615 -.224 6.36 1.176c1.386 1.108 2.188 2.686 2.252 4.34l.003 .212l.091 .003c2.3 .107 4.143 1.961 4.25 4.27l.004 .211c0 2.407 -1.885 4.372 -4.255 4.482l-.21 .005h-11.878l-.222 -.008c-2.94 -.11 -5.317 -2.399 -5.43 -5.263l-.005 -.216c0 -2.747 2.08 -5.01 4.784 -5.417l.114 -.016l.07 -.181c.663 -1.62 2.056 -2.906 3.829 -3.518l.244 -.08z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-xl sm:text-4xl font-black text-red-500 tracking-tight mb-2">
-                        Agentic Intelligence
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-xl sm:text-4xl font-black text-orange-600 tracking-tight">
+                        Active Sentinel
                       </h3>
-                      <p className="text-gray-500 text-base sm:text-lg leading-relaxed font-medium mb-4">
-                        Agent Passports and MCP contexts empowers to evaluate
-                        market conditions and select the optimal strategy.
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="relative flex h-3 w-3">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        "MCP Context",
-                        "Agent Passport",
-                        "Session Keys",
-                        "Non Custodial",
-                      ].map((tag, i) => (
-                        <div
-                          key={i}
-                          className="text-sm font-bold text-red-600 bg-orange-50/50 px-2.5 py-1 rounded-4xl border border-orange-100">
-                          {tag}
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-gray-500 text-base sm:text-lg leading-relaxed font-medium mb-4">
+                      Continuous monitoring of position ratios with instant
+                      triggers to prevent liquidations in real-time.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {["24/7 Radar", "Sub-Second Latency"].map((tag, i) => (
+                      <div
+                        key={i}
+                        className="text-sm font-bold text-orange-600 bg-orange-50/50 px-2.5 py-1 rounded-4xl border border-orange-100">
+                        {tag}
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
             </div>
-            {/* Right Column - x402 Feature (Tall Card) */}
-            <div className="lg:col-span-5">
-              <div className="h-full relative overflow-hidden group p-12 bg-white/80 backdrop-blur-3xl rounded-4xl border-2 border-orange-500 shadow-2xl shadow-orange-100/50 transition-all duration-500 hover:-translate-y-1">
-                <div className="relative z-10 flex flex-col h-full">
-                  <div className="p-4 bg-orange-500 rounded-3xl w-fit mb-10 shadow-lg shadow-orange-200">
-                    <svg
-                      className="w-10 h-10 text-white"
-                      fill="currentColor"
-                      viewBox="0 0 640 640">
-                      <path d="M192 160L192 144C192 99.8 278 64 384 64C490 64 576 99.8 576 144L576 160C576 190.6 534.7 217.2 474 230.7C471.6 227.9 469.1 225.2 466.6 222.7C451.1 207.4 431.1 195.8 410.2 187.2C368.3 169.7 313.7 160.1 256 160.1C234.1 160.1 212.7 161.5 192.2 164.2C192 162.9 192 161.5 192 160.1zM496 417L496 370.8C511.1 366.9 525.3 362.3 538.2 356.9C551.4 351.4 564.3 344.7 576 336.6L576 352C576 378.8 544.5 402.5 496 417zM496 321L496 288C496 283.5 495.6 279.2 495 275C510.5 271.1 525 266.4 538.2 260.8C551.4 255.2 564.3 248.6 576 240.5L576 255.9C576 282.7 544.5 306.4 496 320.9zM64 304L64 288C64 243.8 150 208 256 208C362 208 448 243.8 448 288L448 304C448 348.2 362 384 256 384C150 384 64 348.2 64 304zM448 400C448 444.2 362 480 256 480C150 480 64 444.2 64 400L64 384.6C75.6 392.7 88.5 399.3 101.8 404.9C143.7 422.4 198.3 432 256 432C313.7 432 368.3 422.3 410.2 404.9C423.4 399.4 436.3 392.7 448 384.6L448 400zM448 480.6L448 496C448 540.2 362 576 256 576C150 576 64 540.2 64 496L64 480.6C75.6 488.7 88.5 495.3 101.8 500.9C143.7 518.4 198.3 528 256 528C313.7 528 368.3 518.3 410.2 500.9C423.4 495.4 436.3 488.7 448 480.6z" />
-                    </svg>
-                  </div>
 
-                  <div className="space-y-6 flex-1">
-                    <h3 className="text-4xl font-black tracking-tighter leading-[1.1] text-gray-900">
-                      x402 <br />
-                      <span className="text-orange-500 italic">Execution</span>
+            {/* Agentic Defense Card */}
+            <div className="flex-1 relative overflow-hidden group p-8 bg-white/40 backdrop-blur-md rounded-4xl border border-white/50 hover:border-red-200/50 hover:bg-white/50 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+              <div className="flex flex-col md:flex-row gap-6 items-start relative z-10">
+                <div className="w-20 h-20 shrink-0 bg-linear-to-br from-red-50 to-white rounded-2xl flex items-center justify-center text-red-500 border border-red-100 shadow-sm group-hover:scale-110 transition-transform duration-500">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className=" w-10 h-10">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                    <path d="M10.04 4.305c2.195 -.667 4.615 -.224 6.36 1.176c1.386 1.108 2.188 2.686 2.252 4.34l.003 .212l.091 .003c2.3 .107 4.143 1.961 4.25 4.27l.004 .211c0 2.407 -1.885 4.372 -4.255 4.482l-.21 .005h-11.878l-.222 -.008c-2.94 -.11 -5.317 -2.399 -5.43 -5.263l-.005 -.216c0 -2.747 2.08 -5.01 4.784 -5.417l.114 -.016l.07 -.181c.663 -1.62 2.056 -2.906 3.829 -3.518l.244 -.08z" />
+                  </svg>
+                </div>
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 className="text-xl sm:text-4xl font-black text-red-500 tracking-tight mb-2">
+                      Agentic Intelligence
                     </h3>
-                    <p className="text-gray-500 text-lg leading-relaxed font-medium">
-                      Leverage Avalanche's native x402 protocol for flexible
-                      programmable payments. Choose your preferred mode of
-                      autonomous protection.
+                    <p className="text-gray-500 text-base sm:text-lg leading-relaxed font-medium mb-4">
+                      Agent Passports and MCP contexts empowers to evaluate
+                      market conditions and select the optimal strategy.
                     </p>
-
-                    <ul className="space-y-5 pt-8">
-                      {[
-                        "Manual Mode ($5 flat fee)",
-                        "Automatic Mode (0.5% success fee)",
-                        "Zero Upfront Gas Costs",
-                      ].map((item, i) => (
-                        <li
-                          key={i}
-                          className="flex items-center space-x-3 text-sm font-bold text-gray-700">
-                          <div className="w-5 h-5 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
-                            <svg
-                              className="w-3 h-3 text-orange-600"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={3}
-                                d="M5 13l4 4L19 7"
-                              />
-                            </svg>
-                          </div>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
                   </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      "MCP Context",
+                      "Agent Passport",
+                      "Session Keys",
+                      "Non Custodial",
+                    ].map((tag, i) => (
+                      <div
+                        key={i}
+                        className="text-sm font-bold text-red-600 bg-orange-50/50 px-2.5 py-1 rounded-4xl border border-orange-100">
+                        {tag}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Right Column - x402 Feature (Tall Card) */}
+          <div className="lg:col-span-5">
+            <div className="h-full relative overflow-hidden group p-12 bg-white/40 backdrop-blur-3xl rounded-4xl border border-orange-500/50 shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-500 hover:bg-white/50 hover:-translate-y-1">
+              <div className="relative z-10 flex flex-col h-full">
+                <div className="p-4 bg-orange-500 rounded-3xl w-fit mb-10 shadow-lg shadow-orange-200">
+                  <svg
+                    className="w-10 h-10 text-white"
+                    fill="currentColor"
+                    viewBox="0 0 640 640">
+                    <path d="M192 160L192 144C192 99.8 278 64 384 64C490 64 576 99.8 576 144L576 160C576 190.6 534.7 217.2 474 230.7C471.6 227.9 469.1 225.2 466.6 222.7C451.1 207.4 431.1 195.8 410.2 187.2C368.3 169.7 313.7 160.1 256 160.1C234.1 160.1 212.7 161.5 192.2 164.2C192 162.9 192 161.5 192 160.1zM496 417L496 370.8C511.1 366.9 525.3 362.3 538.2 356.9C551.4 351.4 564.3 344.7 576 336.6L576 352C576 378.8 544.5 402.5 496 417zM496 321L496 288C496 283.5 495.6 279.2 495 275C510.5 271.1 525 266.4 538.2 260.8C551.4 255.2 564.3 248.6 576 240.5L576 255.9C576 282.7 544.5 306.4 496 320.9zM64 304L64 288C64 243.8 150 208 256 208C362 208 448 243.8 448 288L448 304C448 348.2 362 384 256 384C150 384 64 348.2 64 304zM448 400C448 444.2 362 480 256 480C150 480 64 444.2 64 400L64 384.6C75.6 392.7 88.5 399.3 101.8 404.9C143.7 422.4 198.3 432 256 432C313.7 432 368.3 422.3 410.2 404.9C423.4 399.4 436.3 392.7 448 384.6L448 400zM448 480.6L448 496C448 540.2 362 576 256 576C150 576 64 540.2 64 496L64 480.6C75.6 488.7 88.5 495.3 101.8 500.9C143.7 518.4 198.3 528 256 528C313.7 528 368.3 518.3 410.2 500.9C423.4 495.4 436.3 488.7 448 480.6z" />
+                  </svg>
+                </div>
 
-                  <div className="mt-12 pt-12 border-t border-gray-100">
-                    <div className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 mb-2">
-                      Developed for
-                    </div>
-                    <div className="text-2xl font-black italic text-red-600">
-                      Avalanche Subnet
-                    </div>
+                <div className="space-y-6 flex-1">
+                  <h3 className="text-4xl font-black tracking-tighter leading-[1.1] text-gray-900">
+                    x402 <br />
+                    <span className="text-orange-500 italic">Execution</span>
+                  </h3>
+                  <p className="text-gray-500 text-lg leading-relaxed font-medium">
+                    Leverage Avalanche's native x402 protocol for flexible
+                    programmable payments. Choose your preferred mode of
+                    autonomous protection.
+                  </p>
+
+                  <ul className="space-y-5 pt-8">
+                    {[
+                      "Manual Mode ($5 flat fee)",
+                      "Automatic Mode (0.5% success fee)",
+                      "Zero Upfront Gas Costs",
+                    ].map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center space-x-3 text-sm font-bold text-gray-700">
+                        <div className="w-5 h-5 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                          <svg
+                            className="w-3 h-3 text-orange-600"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={3}
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                        </div>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-12 pt-12 border-t border-gray-100">
+                  <div className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 mb-2">
+                    Developed for
+                  </div>
+                  <div className="text-2xl font-black italic text-red-600">
+                    Avalanche Subnet
                   </div>
                 </div>
               </div>
@@ -377,217 +376,204 @@ export default function Home() {
       </section>
 
       {/* Roadmap Section */}
-      <section className="py-24 bg-linear-to-br from-gray-50/40 to-white/60 rounded-3xl mt-8">
-        <div className="max-w-6xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8 tracking-tight">
-              Development Roadmap
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-              Pulsar's dual-layer protection system combines real-time
-              monitoring with predictive intelligence to prevent avoidable
-              liquidations.
-            </p>
-          </div>
+      <section className="py-24 bg-gray-50/40 px-4 sm:px-24 rounded-4xl mt-12 sm:mt-18 max-w-[1200px] mx-auto">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-8 tracking-tight">
+            Development Roadmap
+          </h2>
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
+            Pulsar's dual-layer protection system combines real-time monitoring
+            with predictive intelligence to prevent avoidable liquidations.
+          </p>
+        </div>
 
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Content */}
-            <div className="space-y-8">
-              <div className="bg-white/70  rounded-4xl py-10 px-8 shadow-sm border border-white/20">
-                <div className="flex items-center mb-8">
-                  <div className="w-16 h-16 flex items-center justify-center text-white font-bold text-2xl mr-4">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="70"
-                      height="70"
-                      viewBox="0 0 1503 1504"
-                      fill="none">
-                      <rect
-                        x="287"
-                        y="258"
-                        width="928"
-                        height="844"
-                        fill="white"
-                      />
-                      <path
-                        fillRule="evenodd"
-                        clipRule="evenodd"
-                        d="M1502.5 752C1502.5 1166.77 1166.27 1503 751.5 1503C336.734 1503 0.5 1166.77 0.5 752C0.5 337.234 336.734 1 751.5 1C1166.27 1 1502.5 337.234 1502.5 752ZM538.688 1050.86H392.94C362.314 1050.86 347.186 1050.86 337.962 1044.96C327.999 1038.5 321.911 1027.8 321.173 1015.99C320.619 1005.11 328.184 991.822 343.312 965.255L703.182 330.935C718.495 303.999 726.243 290.531 736.021 285.55C746.537 280.2 759.083 280.2 769.599 285.55C779.377 290.531 787.126 303.999 802.438 330.935L876.42 460.079L876.797 460.738C893.336 489.635 901.723 504.289 905.385 519.669C909.443 536.458 909.443 554.169 905.385 570.958C901.695 586.455 893.393 601.215 876.604 630.549L687.573 964.702L687.084 965.558C670.436 994.693 661.999 1009.46 650.306 1020.6C637.576 1032.78 622.263 1041.63 605.474 1046.62C590.161 1050.86 573.004 1050.86 538.688 1050.86ZM906.75 1050.86H1115.59C1146.4 1050.86 1161.9 1050.86 1171.13 1044.78C1181.09 1038.32 1187.36 1027.43 1187.92 1015.63C1188.45 1005.1 1181.05 992.33 1166.55 967.307C1166.05 966.455 1165.55 965.588 1165.04 964.706L1060.43 785.75L1059.24 783.735C1044.54 758.877 1037.12 746.324 1027.59 741.472C1017.08 736.121 1004.71 736.121 994.199 741.472C984.605 746.453 976.857 759.552 961.544 785.934L857.306 964.891L856.949 965.507C841.69 991.847 834.064 1005.01 834.614 1015.81C835.352 1027.62 841.44 1038.5 851.402 1044.96C860.443 1050.86 875.94 1050.86 906.75 1050.86Z"
-                        fill="#E84142"
-                      />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                      Phase 2: Build Games
-                    </h3>
-                    <p className="text-gray-600 text-lg">MVP + GTM</p>
-                  </div>
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          {/* Content */}
+          <div className="space-y-8">
+            <div className="bg-white/40 backdrop-blur-md rounded-4xl py-10 px-8 shadow-sm border border-white/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-300">
+              <div className="flex items-center mb-8">
+                <div className="w-16 h-16 flex items-center justify-center text-white font-bold text-2xl mr-4">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="70"
+                    height="70"
+                    viewBox="0 0 1503 1504"
+                    fill="none">
+                    <rect
+                      x="287"
+                      y="258"
+                      width="928"
+                      height="844"
+                      fill="white"
+                    />
+                    <path
+                      fillRule="evenodd"
+                      clipRule="evenodd"
+                      d="M1502.5 752C1502.5 1166.77 1166.27 1503 751.5 1503C336.734 1503 0.5 1166.77 0.5 752C0.5 337.234 336.734 1 751.5 1C1166.27 1 1502.5 337.234 1502.5 752ZM538.688 1050.86H392.94C362.314 1050.86 347.186 1050.86 337.962 1044.96C327.999 1038.5 321.911 1027.8 321.173 1015.99C320.619 1005.11 328.184 991.822 343.312 965.255L703.182 330.935C718.495 303.999 726.243 290.531 736.021 285.55C746.537 280.2 759.083 280.2 769.599 285.55C779.377 290.531 787.126 303.999 802.438 330.935L876.42 460.079L876.797 460.738C893.336 489.635 901.723 504.289 905.385 519.669C909.443 536.458 909.443 554.169 905.385 570.958C901.695 586.455 893.393 601.215 876.604 630.549L687.573 964.702L687.084 965.558C670.436 994.693 661.999 1009.46 650.306 1020.6C637.576 1032.78 622.263 1041.63 605.474 1046.62C590.161 1050.86 573.004 1050.86 538.688 1050.86ZM906.75 1050.86H1115.59C1146.4 1050.86 1161.9 1050.86 1171.13 1044.78C1181.09 1038.32 1187.36 1027.43 1187.92 1015.63C1188.45 1005.1 1181.05 992.33 1166.55 967.307C1166.05 966.455 1165.55 965.588 1165.04 964.706L1060.43 785.75L1059.24 783.735C1044.54 758.877 1037.12 746.324 1027.59 741.472C1017.08 736.121 1004.71 736.121 994.199 741.472C984.605 746.453 976.857 759.552 961.544 785.934L857.306 964.891L856.949 965.507C841.69 991.847 834.064 1005.01 834.614 1015.81C835.352 1027.62 841.44 1038.5 851.402 1044.96C860.443 1050.86 875.94 1050.86 906.75 1050.86Z"
+                      fill="#E84142"
+                    />
+                  </svg>
                 </div>
-
-                <div className="space-y-4">
-                  <div className="flex items-center text-gray-600">
-                    <svg
-                      className="w-5 h-5 text-red-500 mr-3 shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24">
-                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                    </svg>
-                    <span className="text-base">
-                      Integrate AI agents with Kite AI and Chainlink feeds
-                    </span>
-                  </div>
-                  <div className="flex items-center text-gray-600">
-                    <svg
-                      className="w-5 h-5 text-red-500 mr-3 shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24">
-                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                    </svg>
-                    <span className="text-base">
-                      Live deployment of the Pulsar MVP on Avalanche
-                    </span>
-                  </div>
-                  <div className="flex items-center text-gray-600">
-                    <svg
-                      className="w-5 h-5 text-red-500 mr-3 shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24">
-                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                    </svg>
-                    <span className="text-base">
-                      Execute GTM and marketing strategies for DeFi adoption
-                    </span>
-                  </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                    Phase 2: Build Games
+                  </h3>
+                  <p className="text-gray-600 text-lg">MVP + GTM</p>
                 </div>
+              </div>
 
-                <div className="mt-8 p-6 bg-red-50 rounded-3xl border border-red-200/50">
-                  <p className="text-gray-500  text-lg leading-relaxed">
-                    &ldquo;Phase 2 is where Pulsar comes alive — integrating AI
-                    agents with Kite AI and Chainlink data feeds, shipping the
-                    MVP live on Avalanche, and executing GTM strategies to reach
-                    real DeFi users.&rdquo;
-                  </p>
-                  <div className="mt-4 text-sm text-gray-600 font-medium">
-                    - Pulsar Team
-                  </div>
+              <div className="space-y-4">
+                <div className="flex items-center text-gray-600">
+                  <svg
+                    className="w-5 h-5 text-red-500 mr-3 shrink-0"
+                    fill="currentColor"
+                    viewBox="0 0 24 24">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                  </svg>
+                  <span className="text-base">
+                    Integrate AI agents with Kite AI and Chainlink feeds
+                  </span>
+                </div>
+                <div className="flex items-center text-gray-600">
+                  <svg
+                    className="w-5 h-5 text-red-500 mr-3 shrink-0"
+                    fill="currentColor"
+                    viewBox="0 0 24 24">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                  </svg>
+                  <span className="text-base">
+                    Live deployment of the Pulsar MVP on Avalanche
+                  </span>
+                </div>
+                <div className="flex items-center text-gray-600">
+                  <svg
+                    className="w-5 h-5 text-red-500 mr-3 shrink-0"
+                    fill="currentColor"
+                    viewBox="0 0 24 24">
+                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                  </svg>
+                  <span className="text-base">
+                    Execute GTM and marketing strategies for DeFi adoption
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-8 p-6 bg-red-50 rounded-3xl border border-red-200/50">
+                <p className="text-gray-500  text-lg leading-relaxed">
+                  &ldquo;Phase 2 is where Pulsar comes alive — integrating AI
+                  agents with Kite AI and Chainlink data feeds, shipping the MVP
+                  live on Avalanche, and executing GTM strategies to reach real
+                  DeFi users.&rdquo;
+                </p>
+                <div className="mt-4 text-sm text-gray-600 font-medium">
+                  - Pulsar Team
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Timeline */}
+          {/* Timeline */}
+          <div className="space-y-6 bg-white/40 backdrop-blur-md rounded-4xl py-10 px-8 shadow-sm border border-white/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-300">
+            <div className="text-start">
+              <h3 className="text-2xl font-semibold text-center text-gray-900 mb-8">
+                Development Phases
+              </h3>
+            </div>
+
+            {/* Phase Timeline */}
             <div className="relative">
-              <div className="relative group">
-                <div className="bg-white/80 backdrop-blur-sm rounded-4xl py-10 px-8 shadow-sm border border-white/20">
-                  <div className="space-y-6">
-                    <div className="text-start">
-                      <h3 className="text-2xl font-semibold text-center text-gray-900 mb-8">
-                        Development Phases
-                      </h3>
+              {/* Vertical connector line */}
+              <div className="absolute left-[19px] top-6 bottom-6 w-0.5 bg-linear-to-b from-orange-400 via-orange-200 to-gray-100 rounded-full" />
+
+              <div className="space-y-5">
+                {/* Phase 1 — Active */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-orange-50 to-amber-50 border border-orange-200/60 shadow-sm shadow-orange-100">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center shadow-md shadow-orange-200">
+                    <svg
+                      className="w-5 h-5 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 24 24">
+                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-gray-900">
+                        Avalanche Hackathon 🏆
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold bg-yellow-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                        Won
+                      </span>
                     </div>
+                    <div className="text-sm text-orange-600 font-medium mt-0.5">
+                      x402 Payments
+                    </div>
+                  </div>
+                </div>
 
-                    {/* Phase Timeline */}
-                    <div className="relative">
-                      {/* Vertical connector line */}
-                      <div className="absolute left-[19px] top-6 bottom-6 w-0.5 bg-linear-to-b from-orange-400 via-orange-200 to-gray-100 rounded-full" />
+                {/* Phase 2 — Building */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-red-100 to-red-50 border border-red-200/60 shadow-sm shadow-red-100">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-red-500 to-red-500 rounded-full flex items-center justify-center shadow-md shadow-red-200">
+                    <svg
+                      className="w-5 h-5 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 24 24">
+                      <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-gray-900">
+                        Build Games
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold bg-red-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                        Building
+                      </span>
+                    </div>
+                    <div className="text-sm text-red-600 font-medium mt-0.5">
+                      In Progress
+                    </div>
+                  </div>
+                </div>
 
-                      <div className="space-y-5">
-                        {/* Phase 1 — Active */}
-                        <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-orange-50 to-amber-50 border border-orange-200/60 shadow-sm shadow-orange-100">
-                          <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center shadow-md shadow-orange-200">
-                            <svg
-                              className="w-5 h-5 text-white"
-                              fill="currentColor"
-                              viewBox="0 0 24 24">
-                              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                            </svg>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-gray-900">
-                                Avalanche Hackathon 🏆
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-yellow-500 text-white px-2 py-0.5 rounded-full">
-                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                Won
-                              </span>
-                            </div>
-                            <div className="text-sm text-orange-600 font-medium mt-0.5">
-                              x402 Payments
-                            </div>
-                          </div>
-                        </div>
+                {/* Phase 3 */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
+                    <span className="text-sm font-bold text-gray-400">3</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-gray-700">
+                        Subnet
+                      </span>
+                      <span className="text-xs font-medium bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full">
+                        Planned
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-500 mt-0.5">
+                      Deploying on Avalanche L1
+                    </div>
+                  </div>
+                </div>
 
-                        {/* Phase 2 — Building */}
-                        <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-red-100 to-red-50 border border-red-200/60 shadow-sm shadow-red-100">
-                          <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-red-500 to-red-500 rounded-full flex items-center justify-center shadow-md shadow-red-200">
-                            <svg
-                              className="w-5 h-5 text-white"
-                              fill="currentColor"
-                              viewBox="0 0 24 24">
-                              <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z" />
-                            </svg>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-gray-900">
-                                Build Games
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-red-500 text-white px-2 py-0.5 rounded-full">
-                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                                Building
-                              </span>
-                            </div>
-                            <div className="text-sm text-red-600 font-medium mt-0.5">
-                              In Progress
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Phase 3 */}
-                        <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
-                          <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
-                            <span className="text-sm font-bold text-gray-400">
-                              3
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-gray-700">
-                                Subnet
-                              </span>
-                              <span className="text-xs font-medium bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full">
-                                Planned
-                              </span>
-                            </div>
-                            <div className="text-sm text-gray-500 mt-0.5">
-                              Deploying on Avalanche L1
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Phase 4 */}
-                        <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
-                          <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
-                            <span className="text-sm font-bold text-gray-400">
-                              4
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-gray-700">
-                                Protocol Expansion
-                              </span>
-                              <span className="text-xs font-medium bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
-                                Future
-                              </span>
-                            </div>
-                            <div className="text-sm text-gray-500 mt-0.5">
-                              Multi-Protocol Support
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                {/* Phase 4 */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
+                    <span className="text-sm font-bold text-gray-400">4</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-gray-700">
+                        Protocol Expansion
+                      </span>
+                      <span className="text-xs font-medium bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                        Future
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-500 mt-0.5">
+                      Multi-Protocol Support
                     </div>
                   </div>
                 </div>
@@ -598,7 +584,7 @@ export default function Home() {
       </section>
 
       {/* Protection Features Section */}
-      <section className="py-32 mt-12 relative overflow-hidden">
+      <section className="py-32 mt-12 relative overflow-hidden max-w-[1200px] mx-auto rounded-4xl">
         {/* Background Elements - Tech feel */}
         <div className="absolute inset-0 " />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-orange-100/30 rounded-full blur-[120px] pointer-events-none" />
