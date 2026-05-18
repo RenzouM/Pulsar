@@ -29,6 +29,7 @@ export type StakingPosition = ProtocolPosition;
 
 export interface Strategy {
   id: string;
+  strategyId: string;
   strategyType: string;
   strategyCondition: string;
   thermometer: string;
@@ -38,6 +39,11 @@ export interface Strategy {
   mode: string;
   category?: string;
   protocolsCount?: number;
+  protocol?: string;
+  chainId?: string;
+  usesFlashloan?: boolean;
+  requiresWalletFunds?: boolean;
+  description?: string;
 }
 
 export interface Integration {
@@ -53,12 +59,33 @@ export interface Network {
   chainId: number;
 }
 
+export interface NotificationPreferences {
+  notify_on_threshold: boolean;
+  notify_on_execution: boolean;
+  notify_on_position_change: boolean;
+  extra_alerts_enabled: boolean;
+  min_frequency: number;
+  telegram_chat_id?: string;
+}
+
+export interface NotificationRule {
+  category: string;
+  enabled: boolean;
+}
+
 export interface DashboardState {
   // Data
   positions: ProtocolPosition[];
   strategies: Strategy[];
+  positionGuardians: any[];
+  dbStrategies: any[];
   protocols: Integration[];
   networks: Network[];
+
+  // Notification data (prefetched)
+  notificationPreferences: NotificationPreferences | null;
+  notificationRules: NotificationRule[];
+  notificationLoading: boolean;
 
   // Status
   loading: boolean;
@@ -69,12 +96,15 @@ export interface DashboardState {
     positions: ProtocolPosition[];
     protocols: Integration[];
     networks: Network[];
+    strategiesData: any[];
   }) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
+  setNotificationData: (preferences: NotificationPreferences | null, rules: NotificationRule[]) => void;
 
   // Fetch Actions
   fetchDashboardData: (address: string) => Promise<void>;
+  fetchNotificationData: (address: string) => Promise<void>;
 }
 
 export type TabId = "positions" | "guardians" | "bridge";

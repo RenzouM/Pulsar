@@ -18,46 +18,46 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 /**
  * @title PulsarToken (PLSR)
- * @notice Token de gobernanza y utilidad del protocolo PULSAR.
+ * @notice Governance and utility token for the PULSAR protocol.
  *
- *         Funcionalidades:
- *         - ERC-20 estándar con 18 decimales.
- *         - Burnable: cualquier holder puede quemar sus tokens (deflación futura).
- *         - Permit (EIP-2612): firmado off-chain para approve sin gas (ideal para UX).
- *         - Mint con cap: el owner puede mintear hasta MAX_SUPPLY.
+ *         Features:
+ *         - Standard ERC-20 with 18 decimals.
+ *         - Burnable: any holder can burn their tokens (future deflation).
+ *         - Permit (EIP-2612): off-chain signing for gasless approve (ideal for UX).
+ *         - Capped mint: owner can mint up to MAX_SUPPLY.
  *
- *         Casos de uso del token:
- *         1. Gobernanza — Votación en propuestas del protocolo.
- *         2. Fee discounts — Holders obtienen descuentos en fees de rescate.
- *         3. Staking — Staking de PLSR para compartir revenue del protocolo.
- *         4. Incentivos — Recompensas para usuarios activos y early adopters.
+ *         Token use cases:
+ *         1. Governance — Voting on protocol proposals.
+ *         2. Fee discounts — Holders get discounts on rescue fees.
+ *         3. Staking — PLSR staking for protocol revenue sharing.
+ *         4. Incentives — Rewards for active users and early adopters.
  *
- * @dev    El supply inicial se mintea al deployer. Supply adicional puede
- *         ser minteado por el owner hasta alcanzar MAX_SUPPLY, permitiendo
- *         distribución progresiva (vesting, incentivos, partnerships).
+ * @dev    Initial supply is minted to the deployer. Additional supply can
+ *         be minted by the owner up to MAX_SUPPLY, enabling
+ *         progressive distribution (vesting, incentives, partnerships).
  */
 contract PulsarToken is ERC20, ERC20Burnable, ERC20Permit, Ownable {
-    /// @notice Supply máximo del token: 100 millones de PLSR.
+    /// @notice Maximum token supply: 100 million PLSR.
     uint256 public constant MAX_SUPPLY = 100_000_000 * 10 ** 18;
 
-    /// @notice Supply inicial minteado en deploy: 40% del max (para treasury + equipo + liquidez).
+    /// @notice Initial supply minted at deploy: 40% of max (for treasury + team + liquidity).
     uint256 public constant INITIAL_SUPPLY = 40_000_000 * 10 ** 18;
 
     // =========================================================================
     //                              ERRORS
     // =========================================================================
 
-    /// @notice Se excede el supply máximo.
+    /// @notice Max supply exceeded.
     error ExceedsMaxSupply();
 
-    /// @notice La cantidad a mintear es cero.
+    /// @notice Mint amount is zero.
     error ZeroMintAmount();
 
     // =========================================================================
     //                              EVENTS
     // =========================================================================
 
-    /// @notice Emitido cuando se mintean tokens adicionales.
+    /// @notice Emitted when additional tokens are minted.
     event TokensMinted(address indexed to, uint256 amount);
 
     // =========================================================================
@@ -65,8 +65,8 @@ contract PulsarToken is ERC20, ERC20Burnable, ERC20Permit, Ownable {
     // =========================================================================
 
     /**
-     * @param _treasury Dirección que recibe el supply inicial.
-     *                  Típicamente un multisig o el deployer que luego distribuye.
+     * @param _treasury Address that receives the initial supply.
+     *                  Typically a multisig or deployer that then distributes.
      */
     constructor(address _treasury)
         ERC20("Pulsar", "PLSR")
@@ -81,14 +81,14 @@ contract PulsarToken is ERC20, ERC20Burnable, ERC20Permit, Ownable {
     // =========================================================================
 
     /**
-     * @notice Mintea tokens adicionales hasta el MAX_SUPPLY.
-     *         Solo el owner puede llamar esta función.
+     * @notice Mints additional tokens up to MAX_SUPPLY.
+     *         Only the owner can call this function.
      *
-     * @param to     Dirección que recibe los tokens.
-     * @param amount Cantidad de tokens a mintear (en wei, 18 decimales).
+     * @param to     Address that receives the tokens.
+     * @param amount Amount of tokens to mint (in wei, 18 decimals).
      *
-     * @dev Uso previsto: vesting schedules, incentivos de protocolo,
-     *      partnership allocations, recompensas de staking.
+     * @dev Intended use: vesting schedules, protocol incentives,
+     *      partnership allocations, staking rewards.
      */
     function mint(address to, uint256 amount) external onlyOwner {
         if (amount == 0) revert ZeroMintAmount();
@@ -99,8 +99,8 @@ contract PulsarToken is ERC20, ERC20Burnable, ERC20Permit, Ownable {
     }
 
     /**
-     * @notice Devuelve cuántos tokens quedan por mintear.
-     * @return Cantidad de tokens disponibles para futuro minteo.
+     * @notice Returns how many tokens remain to be minted.
+     * @return Amount of tokens available for future minting.
      */
     function remainingMintableSupply() external view returns (uint256) {
         return MAX_SUPPLY - totalSupply();

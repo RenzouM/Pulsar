@@ -7,7 +7,7 @@ import Image from "next/image";
 export default function DashboardHeader() {
   return (
     <div className="border-b border-gray-200 pb-4 items-center">
-      <div className="flex justify-between items-center h-[50px]">
+      <div className="flex justify-between items-center h-[50px] px-1">
         <div className="flex items-center space-x-4">
           <button
             onClick={() => window.history.back()}
@@ -26,9 +26,12 @@ export default function DashboardHeader() {
               />
             </svg>
           </button>
-          <Link href="/" className="flex">
-            <span className="font-orbitron flex items-center text-xl font-black bg-linear-to-r from-orange-500 via-red-500 to-pink-700 bg-clip-text text-transparent ps-1">
+          <Link href="/" className="flex relative">
+            <span className="font-orbitron flex items-center text-xl font-black bg-linear-to-r from-orange-500 via-red-500 to-pink-700 bg-clip-text text-transparent">
               PULSAR
+            </span>
+            <span className="absolute -bottom-4 left-0 px-1.5 py-0.5 rounded-full bg-orange-100 text-[8px] font-black text-orange-600 border border-orange-200 self-center">
+              BETA
             </span>
           </Link>
         </div>

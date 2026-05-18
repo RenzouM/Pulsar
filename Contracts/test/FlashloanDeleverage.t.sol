@@ -7,7 +7,7 @@ import "../contracts/strategies/FlashloanDeleverageStrategy.sol";
 import "../contracts/mocks/MockSwapRouter.sol";
 import "../contracts/mocks/MockChainlinkAggregator.sol";
 
-// ─── Interfaces mínimas ─────────────────────────────────────────────────
+// ─── Minimal interfaces ─────────────────────────────────────────────────
 interface IWAVAX {
     function deposit() external payable;
     function approve(address, uint256) external returns (bool);
@@ -48,22 +48,22 @@ interface IChainlinkAggregator {
 
 /**
  * @title FlashloanDeleverageTest
- * @notice Test de integración para Strategy 2 — Flashloan Deleverage (Autosave).
+ * @notice Integration test for Strategy 2 — Flashloan Deleverage (Autosave).
  *
- *         Flujo del test (fork de Avalanche mainnet):
- *           1. Crear posición apalancada: supply WAVAX, borrow USDC al 90%
- *           2. Simular caída de precio: AVAX -30% (HF cae a ~0.79)
- *           3. Ejecutar Flashloan Deleverage vía PulsarGuardian
- *           4. Verificar que el HF se recupera a zona segura
+ *         Test flow (fork of Avalanche mainnet):
+ *           1. Create leveraged position: supply WAVAX, borrow USDC at 90%
+ *           2. Simulate price drop: AVAX -30% (HF drops to ~0.79)
+ *           3. Execute Flashloan Deleverage via PulsarGuardian
+ *           4. Verify that HF recovers to safe zone
  *
- *         La estrategia:
- *           - Pide flashloan de USDC (el activo de deuda)
- *           - Repaga parte de la deuda → libera LTV
- *           - Retira WAVAX colateral (patrón aToken)
- *           - Swapea WAVAX → USDC para cubrir el flashloan
- *           - HF sube porque la posición se achica pero sobrevive
+ *         The strategy:
+ *           - Flashloan USDC (the debt asset)
+ *           - Repays part of the debt → frees LTV
+ *           - Withdraws WAVAX collateral (aToken pattern)
+ *           - Swaps WAVAX → USDC to cover the flashloan
+ *           - HF rises because position shrinks but survives
  *
- * @dev Requiere: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract FlashloanDeleverageTest -vvv
+ * @dev Requires: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract FlashloanDeleverageTest -vvv
  */
 contract FlashloanDeleverageTest is Test {
     PulsarGuardian guardian;
@@ -91,7 +91,7 @@ contract FlashloanDeleverageTest is Test {
 
         vm.deal(user, 200 ether);
 
-        // 1. MockRouter: WAVAX(18) → USDC(6), tasa 10:1
+        // 1. MockRouter: WAVAX(18) → USDC(6), rate 10:1
         //    rate=100000 → amountOut = amountIn * 100000 / 10000 * 10^(6-18) = 10 USDC per WAVAX
         mockRouter = new MockSwapRouter(100000, 18, 6);
         deal(USDC, address(mockRouter), 100_000e6);
@@ -106,22 +106,22 @@ contract FlashloanDeleverageTest is Test {
             address(guardian)
         );
 
-        // 4. Permisos
+        // 4. Permissions
         guardian.setAcceptedFeeToken(0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E, true);
         guardian.setStrategyWhitelist(address(deleverageStrategy), true);
         guardian.setAgentAuthorization(agent, true);
-        
-        // 5. Usuario activa guardian y pre-aprueba
+
+        // 5. User activates guardian and pre-approves
         vm.startPrank(user);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
         IERC20Min(USDC).approve(address(guardian), type(uint256).max);
-        deal(USDC, user, 100e6); // para pagar el fee del Guardian
+        deal(USDC, user, 100e6); // to pay Guardian fee
         vm.stopPrank();
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────
 
-    /// @dev Crea posición apalancada: 100 WAVAX colateral, pide USDC al 90% de capacidad.
+    /// @dev Creates leveraged position: 100 WAVAX collateral, borrow USDC at 90% capacity.
     function _createLeveragedPosition() internal {
         vm.startPrank(user);
 
@@ -130,14 +130,14 @@ contract FlashloanDeleverageTest is Test {
         POOL.supply(WAVAX, 100 ether, user, 0);
 
         (, , uint256 availableBorrows, , , ) = POOL.getUserAccountData(user);
-        // availableBorrows en 8 decimales (USD). USDC tiene 6 decimales → /100
+        // availableBorrows in 8 decimals (USD). USDC has 6 decimals → /100
         uint256 borrowAmount = (availableBorrows * 90) / (100 * 100);
         POOL.borrow(USDC, borrowAmount, 2, 0, user);
 
         vm.stopPrank();
     }
 
-    /// @dev Desploma el precio de AVAX -30% manipulando el oráculo de Chainlink.
+    /// @dev Drops AVAX price -30% by manipulating the Chainlink oracle.
     function _crashPrice() internal {
         address source = ORACLE.getSourceOfAsset(WAVAX);
         IChainlinkAggregator agg = IChainlinkAggregator(source);
@@ -154,24 +154,24 @@ contract FlashloanDeleverageTest is Test {
     // ─── Tests ────────────────────────────────────────────────────────
 
     /**
-     * @notice Test principal: el guardián ejecuta el deleverage automático y salva la posición.
+     * @notice Main test: the guardian executes automatic deleverage and saves the position.
      *
-     *         Antes: HF ~0.79 (LIQUIDATABLE) — precio de AVAX cayó 30%
-     *         Después: HF > 1.0 (posición reducida pero viva)
+     *         Before: HF ~0.79 (LIQUIDATABLE) — AVAX price dropped 30%
+     *         After: HF > 1.0 (position reduced but alive)
      */
     function test_FlashloanDeleverageAuto() public {
         _createLeveragedPosition();
         _crashPrice();
 
         (, , , , , uint256 hfBefore) = POOL.getUserAccountData(user);
-        assertLt(hfBefore, 1.1e18, "HF deberia ser bajo tras el crash");
+        assertLt(hfBefore, 1.1e18, "HF should be low after crash");
 
-        // Parámetros de la estrategia:
-        // Flashloan 600 USDC → repaga esa deuda → libera LTV
-        // Retira 60 WAVAX como colateral → swapea a USDC → cubre el flashloan
+        // Strategy parameters:
+        // Flashloan 600 USDC → repays that debt → frees LTV
+        // Withdraws 60 WAVAX as collateral → swaps to USDC → covers flashloan
         uint256 collateralToWithdraw = 60 ether;  // 60 WAVAX
         uint256 flashloanAmount      = 600e6;       // 600 USDC
-        uint256 minAmountOut         = 500e6;       // slippage: mínimo 500 USDC del swap
+        uint256 minAmountOut         = 500e6;       // slippage: minimum 500 USDC from swap
         uint256 interestRateMode     = 2;           // variable rate
 
         bytes memory params = abi.encode(
@@ -183,28 +183,28 @@ contract FlashloanDeleverageTest is Test {
             interestRateMode
         );
 
-        // El usuario aprueba que la estrategia mueva sus aTokens de WAVAX
+        // User approves that strategy moves their WAVAX aTokens
         vm.startPrank(user);
         IERC20Min(AWAVAX).approve(address(deleverageStrategy), type(uint256).max);
         vm.stopPrank();
 
-        // Agente dispara la estrategia
+        // Agent triggers the strategy
         vm.prank(agent);
         guardian.executeStrategyAuto(
             address(deleverageStrategy),
             user,
-            USDC,   // token del fee
+            USDC,   // fee token
             params
         );
 
         (, , , , , uint256 hfAfter) = POOL.getUserAccountData(user);
 
-        assertGt(hfAfter, hfBefore, "HF debe mejorar tras el deleverage");
-        assertGt(hfAfter, 1e18,     "HF debe quedar sobre 1.0 (posicion viva)");
+        assertGt(hfAfter, hfBefore, "HF should improve after deleverage");
+        assertGt(hfAfter, 1e18,     "HF should be above 1.0 (alive position)");
     }
 
     /**
-     * @notice Test de metadata: el contrato expone nombre y strategyId correctos.
+     * @notice Metadata test: contract exposes correct name and strategyId.
      */
     function test_StrategyMetadata() public view {
         assertEq(deleverageStrategy.strategyId(), 2);
@@ -215,7 +215,7 @@ contract FlashloanDeleverageTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: solo el Guardian puede llamar execute().
+     * @notice Security test: only the Guardian can call execute().
      */
     function test_OnlyGuardianCanExecute() public {
         bytes memory params = abi.encode(
@@ -227,7 +227,7 @@ contract FlashloanDeleverageTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: el callback executeOperation solo acepta llamadas del Aave Pool.
+     * @notice Security test: the executeOperation callback only accepts calls from the Aave Pool.
      */
     function test_OnlyAavePoolCanCallback() public {
         bytes memory emptyParams = abi.encode(
@@ -240,13 +240,13 @@ contract FlashloanDeleverageTest is Test {
                 interestRateMode: 2
             })
         );
-        vm.prank(address(0xBEEF)); // cualquiera que NO sea el pool
+        vm.prank(address(0xBEEF)); // anyone who is NOT the pool
         vm.expectRevert(FlashloanDeleverageStrategy.OnlyAavePool.selector);
         deleverageStrategy.executeOperation(USDC, 100e6, 5e4, address(deleverageStrategy), emptyParams);
     }
 
     /**
-     * @notice Test de cobertura para el helper interno `_getAToken`
+     * @notice Coverage test for the internal helper `_getAToken`
      */
     function test_GetATokenCoverage() public {
         FlashloanDeleverageHarness harness = new FlashloanDeleverageHarness(

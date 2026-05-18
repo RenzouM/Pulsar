@@ -7,7 +7,7 @@ import "../contracts/strategies/StablecoinShieldStrategy.sol";
 import "../contracts/mocks/MockSwapRouter.sol";
 import "../contracts/mocks/MockChainlinkAggregator.sol";
 
-// Interfaces mínimas
+// Minimal interfaces
 interface IWAVAX {
     function deposit() external payable;
     function approve(address, uint256) external returns (bool);
@@ -220,7 +220,7 @@ contract StablecoinShieldTest is Test {
     }
 
     /**
-     * @notice Test de cobertura para el helper interno `_getAToken`
+     * @notice Coverage test for the internal helper `_getAToken`
      */
     function test_GetATokenCoverage() public {
         StablecoinShieldHarness harness = new StablecoinShieldHarness(

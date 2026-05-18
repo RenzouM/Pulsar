@@ -1,22 +1,10 @@
-"use client";
-import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import Navbar from "./components/Navbar";
+import Link from "next/link";
+import LandingHero from "./components/LandingHero";
+import ContactButton from "./components/ContactButton";
+import FooterLegalLinks from "./components/LegalModal";
 
 export default function Home() {
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 0);
-    };
-
-    handleScroll();
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   const features = [
     {
       icon: (
@@ -26,6 +14,8 @@ export default function Home() {
           alt="Instant Protection"
           width={1024}
           height={1024}
+          sizes="(max-width: 640px) 100vw, 140px"
+          priority
         />
       ),
       title: "Anticipatory Liquidation Defense",
@@ -40,6 +30,7 @@ export default function Home() {
           alt="x402 Integration"
           width={1024}
           height={1024}
+          sizes="(max-width: 640px) 100vw, 140px"
         />
       ),
       title: "x402 Flexible Protection",
@@ -54,6 +45,7 @@ export default function Home() {
           alt="Risk Management"
           width={1024}
           height={1024}
+          sizes="(max-width: 640px) 100vw, 140px"
         />
       ),
       title: "Agentic Intelligence",
@@ -68,6 +60,7 @@ export default function Home() {
           alt="DeFi Protection"
           width={1024}
           height={1024}
+          sizes="(max-width: 640px) 100vw, 140px"
         />
       ),
       title: "Avalanche Ecosystem",
@@ -96,52 +89,8 @@ export default function Home() {
   ];
 
   return (
-    <div className="bg-linear-to-br from-gray-50 to-gray-100 p-2 font-figtree">
-      {/* Enhanced Navigation */}
-      <Navbar isScrolled={isScrolled} />
-
-      {/* Hero Section */}
-      <section className="h-screen -mt-[70px] pt-[80px] max-w-[1000px] mx-auto grid">
-        <div
-          className={`flex relative w-full h-full z-20 overflow-hidden rounded-t-4xl  border-b border-b-gray-200 ${
-            isScrolled ? "" : "border-t border-red-600"
-          }`}>
-          <div className="flex flex-col p-4 pt-12 m-auto text-center xl:text-center">
-            <h1 className="z-10 text-2xl md:text-6xl lg:text-5xl text-gray-900 mb-4 leading-tight block bg-linear-to-r from-orange-500 to-red-500 bg-clip-text text-tmediumrent font-semibold">
-              Avoid DeFi Liquidations
-            </h1>
-
-            <p className="flex w-full z-10 md:text-2xl max-w-2xl 2xl:max-w-3xl text-gray-600 justify-center mx-auto leading-relaxed">
-              Real time monitoring and Just-In-Time actions <br></br> to protect
-              your positions.
-            </p>
-            <div className="z-10 flex flex-col sm:flex-row gap-4 justify-center items-center my-12">
-              <Link
-                href="/dashboard"
-                className="border-from-orange-500 border-to-red-500 border-2 text-orange-600 hover:border-orange-400 hover:text-orange-400 hover:bg-orange-50/20 px-5 py-2 rounded-3xl font-semibold hover:from-red-700 hover:to-red-800 transition-all duration-300 flex items-center">
-                Launch App
-                <svg
-                  className="ml-2 w-5 h-5"
-                  fill="currentColor"
-                  viewBox="0 0 24 24">
-                  <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
-                </svg>
-              </Link>
-            </div>
-            <Image
-              src="/12324.png"
-              alt="PULSAR Logo"
-              width={546}
-              height={497}
-              className="w-96 object-contain m-auto z-10 rounded-3xl "
-            />
-
-            <h1 className="z-10 text-lg font-bold bg-linear-to-r from-orange-500 to-red-500 bg-clip-text text-transparent my-6 leading-tight font-orbitron">
-              powered by x402 Payments
-            </h1>
-          </div>
-        </div>
-      </section>
+    <main className="bg-linear-to-br from-gray-50 to-gray-100 p-2 font-figtree">
+      <LandingHero />
 
       {/* Stats Section */}
       <section className="py-24 rounded-[3rem] mt-12 relative overflow-hidden max-w-[1200px] mx-auto">
@@ -231,7 +180,8 @@ export default function Home() {
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
                     fill="currentColor"
-                    className="w-10 h-10">
+                    className="w-10 h-10"
+                    aria-hidden="true">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                     <path d="M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -19.995 .324l-.005 -.324l.004 -.28c.148 -5.393 4.566 -9.72 9.996 -9.72zm.01 13l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-.01 -8a1 1 0 0 0 -.993 .883l-.007 .117v4l.007 .117a1 1 0 0 0 1.986 0l.007 -.117v-4l-.007 -.117a1 1 0 0 0 -.993 -.883z" />
                   </svg>
@@ -275,7 +225,8 @@ export default function Home() {
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
                     fill="currentColor"
-                    className=" w-10 h-10">
+                    className=" w-10 h-10"
+                    aria-hidden="true">
                     <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                     <path d="M10.04 4.305c2.195 -.667 4.615 -.224 6.36 1.176c1.386 1.108 2.188 2.686 2.252 4.34l.003 .212l.091 .003c2.3 .107 4.143 1.961 4.25 4.27l.004 .211c0 2.407 -1.885 4.372 -4.255 4.482l-.21 .005h-11.878l-.222 -.008c-2.94 -.11 -5.317 -2.399 -5.43 -5.263l-.005 -.216c0 -2.747 2.08 -5.01 4.784 -5.417l.114 -.016l.07 -.181c.663 -1.62 2.056 -2.906 3.829 -3.518l.244 -.08z" />
                   </svg>
@@ -316,7 +267,8 @@ export default function Home() {
                   <svg
                     className="w-10 h-10 text-white"
                     fill="currentColor"
-                    viewBox="0 0 640 640">
+                    viewBox="0 0 640 640"
+                    aria-hidden="true">
                     <path d="M192 160L192 144C192 99.8 278 64 384 64C490 64 576 99.8 576 144L576 160C576 190.6 534.7 217.2 474 230.7C471.6 227.9 469.1 225.2 466.6 222.7C451.1 207.4 431.1 195.8 410.2 187.2C368.3 169.7 313.7 160.1 256 160.1C234.1 160.1 212.7 161.5 192.2 164.2C192 162.9 192 161.5 192 160.1zM496 417L496 370.8C511.1 366.9 525.3 362.3 538.2 356.9C551.4 351.4 564.3 344.7 576 336.6L576 352C576 378.8 544.5 402.5 496 417zM496 321L496 288C496 283.5 495.6 279.2 495 275C510.5 271.1 525 266.4 538.2 260.8C551.4 255.2 564.3 248.6 576 240.5L576 255.9C576 282.7 544.5 306.4 496 320.9zM64 304L64 288C64 243.8 150 208 256 208C362 208 448 243.8 448 288L448 304C448 348.2 362 384 256 384C150 384 64 348.2 64 304zM448 400C448 444.2 362 480 256 480C150 480 64 444.2 64 400L64 384.6C75.6 392.7 88.5 399.3 101.8 404.9C143.7 422.4 198.3 432 256 432C313.7 432 368.3 422.3 410.2 404.9C423.4 399.4 436.3 392.7 448 384.6L448 400zM448 480.6L448 496C448 540.2 362 576 256 576C150 576 64 540.2 64 496L64 480.6C75.6 488.7 88.5 495.3 101.8 500.9C143.7 518.4 198.3 528 256 528C313.7 528 368.3 518.3 410.2 500.9C423.4 495.4 436.3 488.7 448 480.6z" />
                   </svg>
                 </div>
@@ -346,7 +298,8 @@ export default function Home() {
                             className="w-3 h-3 text-orange-600"
                             fill="none"
                             viewBox="0 0 24 24"
-                            stroke="currentColor">
+                            stroke="currentColor"
+                            aria-hidden="true">
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -392,31 +345,17 @@ export default function Home() {
           <div className="space-y-8">
             <div className="bg-white/40 backdrop-blur-md rounded-4xl py-10 px-8 shadow-sm border border-white/50 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-300">
               <div className="flex items-center mb-8">
-                <div className="w-16 h-16 flex items-center justify-center text-white font-bold text-2xl mr-4">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="70"
-                    height="70"
-                    viewBox="0 0 1503 1504"
-                    fill="none">
-                    <rect
-                      x="287"
-                      y="258"
-                      width="928"
-                      height="844"
-                      fill="white"
-                    />
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M1502.5 752C1502.5 1166.77 1166.27 1503 751.5 1503C336.734 1503 0.5 1166.77 0.5 752C0.5 337.234 336.734 1 751.5 1C1166.27 1 1502.5 337.234 1502.5 752ZM538.688 1050.86H392.94C362.314 1050.86 347.186 1050.86 337.962 1044.96C327.999 1038.5 321.911 1027.8 321.173 1015.99C320.619 1005.11 328.184 991.822 343.312 965.255L703.182 330.935C718.495 303.999 726.243 290.531 736.021 285.55C746.537 280.2 759.083 280.2 769.599 285.55C779.377 290.531 787.126 303.999 802.438 330.935L876.42 460.079L876.797 460.738C893.336 489.635 901.723 504.289 905.385 519.669C909.443 536.458 909.443 554.169 905.385 570.958C901.695 586.455 893.393 601.215 876.604 630.549L687.573 964.702L687.084 965.558C670.436 994.693 661.999 1009.46 650.306 1020.6C637.576 1032.78 622.263 1041.63 605.474 1046.62C590.161 1050.86 573.004 1050.86 538.688 1050.86ZM906.75 1050.86H1115.59C1146.4 1050.86 1161.9 1050.86 1171.13 1044.78C1181.09 1038.32 1187.36 1027.43 1187.92 1015.63C1188.45 1005.1 1181.05 992.33 1166.55 967.307C1166.05 966.455 1165.55 965.588 1165.04 964.706L1060.43 785.75L1059.24 783.735C1044.54 758.877 1037.12 746.324 1027.59 741.472C1017.08 736.121 1004.71 736.121 994.199 741.472C984.605 746.453 976.857 759.552 961.544 785.934L857.306 964.891L856.949 965.507C841.69 991.847 834.064 1005.01 834.614 1015.81C835.352 1027.62 841.44 1038.5 851.402 1044.96C860.443 1050.86 875.94 1050.86 906.75 1050.86Z"
-                      fill="#E84142"
-                    />
-                  </svg>
+                <div className="w-24 h-24 p-px flex items-center justify-center text-white font-bold text-2xl mr-4">
+                  <img
+                    src={"/kiteai.png"}
+                    alt={"Kite AI"}
+                    width={227}
+                    height={92}
+                  />
                 </div>
                 <div>
                   <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                    Phase 2: Build Games
+                    Phase 3: Kite Hackathon
                   </h3>
                   <p className="text-gray-600 text-lg">MVP + GTM</p>
                 </div>
@@ -503,7 +442,7 @@ export default function Home() {
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs font-semibold bg-yellow-500 text-white px-2 py-0.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                        Won
+                        Finalist
                       </span>
                     </div>
                     <div className="text-sm text-orange-600 font-medium mt-0.5">
@@ -512,53 +451,59 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Phase 2 — Building */}
-                <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-red-100 to-red-50 border border-red-200/60 shadow-sm shadow-red-100">
-                  <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-red-500 to-red-500 rounded-full flex items-center justify-center shadow-md shadow-red-200">
+                {/* Phase 2 — Completed */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-red-50 to-orange-50 border border-red-100 shadow-sm">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-red-400 to-orange-500 rounded-full flex items-center justify-center shadow-sm">
                     <svg
                       className="w-5 h-5 text-white"
                       fill="currentColor"
                       viewBox="0 0 24 24">
-                      <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z" />
+                      <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-gray-900">
-                        Build Games
+                        Build Games 🏆
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold bg-red-500 text-white px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold bg-orange-500 text-white px-2 py-0.5 rounded-full">
                         <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                        Building
+                        Finalist
                       </span>
                     </div>
-                    <div className="text-sm text-red-600 font-medium mt-0.5">
-                      In Progress
+                    <div className="text-sm text-red-500 mt-0.5">
+                      Architecture + GTM
                     </div>
                   </div>
                 </div>
 
-                {/* Phase 3 */}
-                <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
-                  <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
-                    <span className="text-sm font-bold text-gray-400">3</span>
+                {/* Phase 3 — Active */}
+                <div className="relative flex items-start space-x-4 p-4 rounded-4xl bg-linear-to-r from-purple-100 to-indigo-50 border border-purple-200/60 shadow-sm shadow-purple-100">
+                  <div className="relative z-10 w-10 h-10 shrink-0 bg-linear-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center shadow-md shadow-purple-200">
+                    <svg
+                      className="w-5 h-5 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 24 24">
+                      <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
+                    </svg>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-gray-700">
-                        Subnet
+                      <span className="font-bold text-gray-900">
+                        Kite Hackathon
                       </span>
-                      <span className="text-xs font-medium bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full">
-                        Planned
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold bg-purple-500 text-white px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                        Active
                       </span>
                     </div>
-                    <div className="text-sm text-gray-500 mt-0.5">
-                      Deploying on Avalanche L1
+                    <div className="text-sm text-purple-600 font-medium mt-0.5">
+                      Infrastructure + AI Agents
                     </div>
                   </div>
                 </div>
 
-                {/* Phase 4 */}
+                {/* Phase 4 — Planned */}
                 <div className="relative flex items-start space-x-4 p-4 rounded-4xl border border-gray-100 bg-white/60 hover:bg-white/90 transition-colors duration-200">
                   <div className="relative z-10 w-10 h-10 shrink-0 bg-white border-2 border-gray-200 rounded-full flex items-center justify-center">
                     <span className="text-sm font-bold text-gray-400">4</span>
@@ -569,7 +514,7 @@ export default function Home() {
                         Protocol Expansion
                       </span>
                       <span className="text-xs font-medium bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
-                        Future
+                        Planned
                       </span>
                     </div>
                     <div className="text-sm text-gray-500 mt-0.5">
@@ -652,7 +597,9 @@ export default function Home() {
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row gap-5 pt-4">
-                <button className="group relative overflow-hidden bg-orange-500 text-white px-8 py-4 rounded-4xl text-lg font-bold transition-all hover:scale-105 active:scale-95 shadow-xl hover:shadow-gray-200/50 cursor-pointer">
+                <Link
+                  href="/dashboard"
+                  className="group relative overflow-hidden bg-orange-500 text-white px-8 py-4 rounded-4xl text-lg font-bold transition-all hover:scale-105 active:scale-95 shadow-xl hover:shadow-gray-200/50 cursor-pointer">
                   <div className="absolute inset-0 bg-linear-to-r from-orange-500 to-red-600 opacity-0 group-hover:opacity-100 transition-opacity" />
                   <span className="relative flex items-center justify-center">
                     Activate Protection
@@ -669,15 +616,18 @@ export default function Home() {
                       />
                     </svg>
                   </span>
-                </button>
-                <button className="group border-2 border-gray-200 bg-white text-gray-700 px-8 py-4 rounded-4xl text-lg font-bold hover:border-orange-500 hover:text-orange-600 transition-all hover:scale-105 active:scale-95 cursor-pointer">
+                </Link>
+                <Link
+                  href="https://pulsar-x402.gitbook.io/pulsar-x402/core-concepts/system-architecture"
+                  target="_blank"
+                  className="group border-2 border-gray-200 bg-white text-gray-700 px-8 py-4 rounded-4xl text-lg font-bold hover:border-orange-500 hover:text-orange-600 transition-all hover:scale-105 active:scale-95 cursor-pointer">
                   See Architecture
-                </button>
+                </Link>
               </div>
             </div>
 
             {/* Right Content - Visual Dashboard */}
-            <div className="relative">
+            <div className="relative max-w-96 mx-auto">
               {/* Decorative rings */}
               <div className="absolute -inset-10 border border-gray-100 opacity-50" />
               <div className="absolute -inset-20 border border-dashed border-gray-100 opacity-30" />
@@ -825,6 +775,12 @@ export default function Home() {
                     "hover:shadow-purple-100 hover:border-purple-200",
                 },
                 {
+                  name: "Google Cloud",
+                  url: "https://cloud.google.com/",
+                  icon: "/gcloud.webp",
+                  hoverStyles: "hover:shadow-blue-100 hover:border-blue-200",
+                },
+                {
                   name: "Kite AI",
                   url: "https://gokite.ai/",
                   icon: "/kiteai.png",
@@ -843,10 +799,13 @@ export default function Home() {
                   href={partner.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`Visit ${partner.name}`}
                   className={`group flex items-center justify-center p-6 rounded-4xl transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:bg-white w-full sm:w-auto min-w-[160px] ${partner.hoverStyles}`}>
                   <img
                     src={partner.icon}
                     alt={partner.name}
+                    width={160}
+                    height={64}
                     className="h-12 md:h-16 w-auto opacity-70 group-hover:opacity-100 filter grayscale group-hover:grayscale-0 transition-all duration-500"
                   />
                 </a>
@@ -875,7 +834,7 @@ export default function Home() {
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <Link
-              href="/protect"
+              href="/dashboard"
               className="group bg-white/90 backdrop-blur-sm text-orange-600 px-6 py-3 rounded-4xl text-lg font-semibold hover:bg-white transition-all duration-300 transform hover:scale-105 shadow-xl hover:shadow-2xl border border-white/20 cursor-pointer">
               <span className="flex items-center justify-center">
                 Start Protecting Now
@@ -894,7 +853,8 @@ export default function Home() {
               </span>
             </Link>
             <Link
-              href="/how-it-works"
+              href="https://pulsar-x402.gitbook.io/pulsar-x402/core-concepts/how-pulsar-works"
+              target="_blank"
               className="group border-2 border-white/30 text-white px-6 py-3 rounded-4xl text-lg font-semibold hover:bg-white/10 transition-all duration-300 transform hover:scale-105 cursor-pointer">
               <span className="flex items-center justify-center">
                 See How It Works
@@ -939,7 +899,10 @@ export default function Home() {
                 </p>
                 <div className="flex space-x-4 mt-6">
                   <a
-                    href="https://twitter.com"
+                    href="https://x.com/usePulsar"
+                    aria-label="Pulsar on Twitter"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="text-gray-400 hover:text-white transition-colors">
                     <span className="sr-only">Twitter</span>
                     <svg
@@ -951,6 +914,9 @@ export default function Home() {
                   </a>
                   <a
                     href="https://github.com"
+                    aria-label="Pulsar on GitHub"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="text-gray-400 hover:text-white transition-colors">
                     <span className="sr-only">GitHub</span>
                     <svg
@@ -964,8 +930,12 @@ export default function Home() {
                       />
                     </svg>
                   </a>
+                  {/**
                   <a
                     href="https://discord.com"
+                    aria-label="Pulsar on Discord"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="text-gray-400 hover:text-white transition-colors">
                     <span className="sr-only">Discord</span>
                     <svg
@@ -974,7 +944,7 @@ export default function Home() {
                       viewBox="0 0 24 24">
                       <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.1 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.1c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.182 0-2.157-1.085-2.157-2.419 0-1.333.957-2.419 2.157-2.419 1.21 0 2.177 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
                     </svg>
-                  </a>
+                  </a> **/}
                 </div>
               </div>
 
@@ -985,25 +955,25 @@ export default function Home() {
                 </h3>
                 <ul className="space-y-3">
                   <li>
-                    <a
-                      href="/features"
+                    <Link
+                      href="https://pulsar-x402.gitbook.io/pulsar-x402/core-concepts/why-pulsar"
                       className="text-gray-400 hover:text-gray-800 transition-colors">
                       Features
-                    </a>
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="/how-it-works"
+                    <Link
+                      href="https://pulsar-x402.gitbook.io/pulsar-x402/core-concepts/how-pulsar-works"
                       className="text-gray-400 hover:text-gray-800 transition-colors">
                       How It Works
-                    </a>
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="/security"
+                    <Link
+                      href="https://pulsar-x402.gitbook.io/pulsar-x402/core-concepts/system-architecture"
                       className="text-gray-400 hover:text-gray-800 transition-colors">
                       Security
-                    </a>
+                    </Link>
                   </li>
                 </ul>
               </div>
@@ -1015,25 +985,11 @@ export default function Home() {
                 </h3>
                 <ul className="space-y-3">
                   <li>
-                    <a
-                      href="/docs"
+                    <Link
+                      href="https://pulsar-x402.gitbook.io/pulsar-x402"
                       className="text-gray-400 hover:text-gray-800 transition-colors">
                       Documentation
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/blog"
-                      className="text-gray-400 hover:text-gray-800 transition-colors">
-                      Blog
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/status"
-                      className="text-gray-400 hover:text-gray-800 transition-colors">
-                      Status
-                    </a>
+                    </Link>
                   </li>
                 </ul>
               </div>
@@ -1044,18 +1000,14 @@ export default function Home() {
                 </h3>
                 <ul className="space-y-3">
                   <li>
-                    <a
-                      href="/about"
+                    <Link
+                      href="https://pulsar-x402.gitbook.io/pulsar-x402"
                       className="text-gray-400 hover:text-gray-800 transition-colors">
                       About Us
-                    </a>
+                    </Link>
                   </li>
                   <li>
-                    <a
-                      href="/contact"
-                      className="text-gray-400 hover:text-gray-800 transition-colors">
-                      Contact
-                    </a>
+                    <ContactButton />
                   </li>
                 </ul>
               </div>
@@ -1066,27 +1018,11 @@ export default function Home() {
                 &copy; {new Date().getFullYear()} Pulsar Protocol. All rights
                 reserved.
               </p>
-              <div className="flex space-x-6 mt-4 md:mt-0">
-                <a
-                  href="/privacy"
-                  className="text-gray-400 hover:text-gray-800 text-sm">
-                  Privacy Policy
-                </a>
-                <a
-                  href="/terms"
-                  className="text-gray-400 hover:text-gray-800 text-sm">
-                  Terms of Service
-                </a>
-                <a
-                  href="/cookies"
-                  className="text-gray-400 hover:text-gray-800 text-sm">
-                  Cookies
-                </a>
-              </div>
+              <FooterLegalLinks />
             </div>
           </div>
         </div>
       </footer>
-    </div>
+    </main>
   );
 }

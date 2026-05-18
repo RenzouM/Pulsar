@@ -16,15 +16,15 @@ export default function Navbar({ isScrolled }: { isScrolled: boolean }) {
 
   return (
     <nav
-      className={`sticky z-50 p-1 rounded-4xl max-w-[1000px] mx-auto ${
+      className={`sticky z-50 py-1 rounded-b-4xl mt-1 max-w-[1050px]  mx-auto ${
         isScrolled
-          ? "bg-white top-1.5 border-b border-gray-200/50 shadow-sm"
+          ? "bg-white top-0 border-b border-gray-200/50 shadow-sm"
           : "top-3"
       }`}>
-      <div className="flex justify-between items-center h-14 max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex justify-between items-center h-12 max-w-[1000px] mx-auto p-4 sm:p-5 lg:p-6">
         {/* Logo Section */}
         <Link href="/" className="flex gap-2">
-          <span className="font-orbitron flex items-center space-x-4 text-lg font-black pe-1 bg-linear-to-r from-orange-500 via-red-500 to-purple-600 bg-clip-text text-transparent">
+          <span className="font-orbitron flex items-center space-x-4 text-xl font-black pe-1 bg-linear-to-r from-orange-500 via-red-500 to-pink-700 bg-clip-text text-transparent">
             PULSAR
           </span>
         </Link>
@@ -32,14 +32,15 @@ export default function Navbar({ isScrolled }: { isScrolled: boolean }) {
         {/* Desktop Navigation */}
         <div className="hidden xl:flex items-center space-x-1 text-sm font-figtree">
           <a
-            href="#ecosystem"
+            href="https://pulsar-x402.gitbook.io/pulsar-x402/"
+            target="_blank"
             className="px-4 py-3 text-gray-700 hover:text-orange-600 transition-all duration-300 rounded-4xl hover:bg-orange-50 font-semibold">
-            About x402
+            About
           </a>
           <a
-            href="#learn"
-            className="px-4 py-3 text-gray-700 hover:text-orange-600 transition-all duration-300 rounded-4xl hover:bg-orange-50 font-semibold">
-            Docs
+            href="/dashboard"
+            className="px-3 bg-linear-to-r from-orange-500 to-red-600 py-2 text-white  transition-all duration-300 rounded-4xl  font-semibold">
+            Use Pulsar
           </a>
         </div>
 

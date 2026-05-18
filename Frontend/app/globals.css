@@ -2,7 +2,6 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
 }
 
 @theme inline {
@@ -13,12 +12,11 @@
   --font-inter: var(--font-inter);
   --font-orbitron: var(--font-orbitron);
   --font-figtree: var(--font-figtree);
-  --font-michroma: var(--font-michroma);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
+    --background: transparent;
     --foreground: #ededed;
   }
 }
@@ -39,50 +37,6 @@ body {
 
 .font-figtree {
   font-family: var(--font-figtree), system-ui, sans-serif;
-}
-
-.font-quicksand {
-  font-family: var(--font-quicksand), system-ui, sans-serif;
-}
-
-.font-michroma {
-  font-family: var(--font-michroma), system-ui, sans-serif;
-}
-
-.font-sour-gummy {
-  font-family: var(--font-sour-gummy), system-ui, sans-serif;
-}
-
-/* Custom scrollbar styles */
-.scrollbar-thin::-webkit-scrollbar {
-  width: 0px;
-  background: transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-  width: 0px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: transparent;
-  width: 0px;
-}
-
-.scrollbar-transparent::-webkit-scrollbar-thumb {
-  background: transparent;
-  width: 0px;
-}
-
-/* Firefox scrollbar */
-.scrollbar-thin {
-  scrollbar-width: none;
-  scrollbar-color: transparent transparent;
-}
-
-/* Hide scrollbar completely */
-.scrollbar-thin::-webkit-scrollbar {
-  display: none;
 }
 
 /* Line clamp utilities */
@@ -131,6 +85,8 @@ body {
 /* Smooth scroll behavior */
 html {
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 123, 0, 0.596) transparent;
 }
 
 /* Mobile menu animations */
@@ -143,4 +99,26 @@ html {
   .mobile-menu.open {
     transform: translateY(0);
   }
+}
+/* Custom Scrollbar Utility */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #fbd38d transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #fbd38d;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #f6ad55;
 }

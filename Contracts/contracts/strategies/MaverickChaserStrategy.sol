@@ -2,81 +2,43 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "../interfaces/AaveV3Interfaces.sol";
+
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPulsarStrategy} from "../interfaces/IPulsarStrategy.sol";
 
-// Interfaces mínimas de Aave V3
-interface IPool {
-    function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf) external returns (uint256);
-    function supply(address asset, uint256 amount, address onBehalfOf, uint16 referralCode) external;
-    function withdraw(address asset, uint256 amount, address to) external returns (uint256);
-}
-
-interface IFlashLoanSimpleReceiver {
-    function executeOperation(
-        address asset,
-        uint256 amount,
-        uint256 premium,
-        address initiator,
-        bytes calldata params
-    ) external returns (bool);
-}
-
-interface IPoolFlashLoan {
-    function flashLoanSimple(
-        address receiverAddress,
-        address asset,
-        uint256 amount,
-        bytes calldata params,
-        uint16 referralCode
-    ) external;
-}
-
-interface ISwapRouter {
-    function swapExactTokensForTokens(
-        uint256 amountIn,
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external returns (uint256[] memory amounts);
-}
-
-interface IERC20Minimal {
-    function transferFrom(address from, address to, uint256 amount) external returns (bool);
-}
-
+// Minimal Aave V3 interfaces
 /**
  * @title MaverickChaserStrategy
  * @notice Strategy 5 — "Maverick Chaser" / "Momentum Switch"
- *         Tipo: DINÁMICA (requiere agente AI)
+ *         Type: DYNAMIC (requires AI agent)
  *
- *         Lógica:
- *         El agente AI detecta que el colateral actual está cayendo pero otro activo
- *         blue-chip está subiendo (momentum positivo). En vez de retirarse a stables,
- *         se swapea a ese activo en ascenso para "surfear la ola".
+ *         Logic:
+ *         The AI agent detects that the current collateral is falling but another
+ *         blue-chip asset is rising (positive momentum). Instead of retreating to stables,
+ *         it swaps to the rising asset to "ride the wave".
  *
- *         Transacción atómica:
- *         1. Flashloan para desbloquear el colateral (repagar deuda temporalmente).
- *         2. Retirar el colateral que está cayendo (Asset A).
- *         3. Swap: Asset A → Asset B (el activo con momentum).
- *         4. Depositar Asset B como nuevo colateral.
- *         5. Restaurar la deuda y repagar flashloan.
+ *         Atomic transaction:
+ *         1. Flashloan to unlock the collateral (temporarily repay debt).
+ *         2. Withdraw the falling collateral (Asset A).
+ *         3. Swap: Asset A → Asset B (the asset with momentum).
+ *         4. Deposit Asset B as new collateral.
+ *         5. Restore debt and repay flashloan.
  *
- *         Resultado: HF se recupera no solo por reducción de deuda sino por la
- *                    apreciación del nuevo colateral.
+ *         Result: HF recovers not only from debt reduction but also from
+ *                 the appreciation of the new collateral.
  *
- *         ⚠️ RIESGO: Si Asset B revierte, la liquidación se acelera.
- *         ⚠️ REQUIERE: Opt-in explícito del usuario.
+ *         ⚠️ RISK: If Asset B reverses, liquidation is accelerated.
+ *         ⚠️ REQUIRES: Explicit user opt-in.
  *
  * @dev    Params (abi.encode):
- *         - address debtAsset:       Token de deuda (para el flashloan).
- *         - address failingAsset:    Colateral que está cayendo (Asset A).
- *         - address momentumAsset:   Activo con momentum positivo (Asset B).
- *         - uint256 flashloanAmount: Cantidad a pedir en flashloan.
- *         - uint256 collateralToSwap: Cantidad de Asset A a retirar y swapear.
- *         - uint256 minMomentumOut:  Slippage protection para el swap A → B.
- *         - uint256 interestRateMode: 1 = stable, 2 = variable.
+ *         - address debtAsset:         Debt token (for the flashloan).
+ *         - address failingAsset:      Falling collateral (Asset A).
+ *         - address momentumAsset:     Asset with positive momentum (Asset B).
+ *         - uint256 flashloanAmount:   Amount to borrow via flashloan.
+ *         - uint256 collateralToSwap:  Amount of Asset A to withdraw and swap.
+ *         - uint256 minMomentumOut:    Slippage protection for swap A → B.
+ *         - uint256 interestRateMode:  1 = stable, 2 = variable.
  */
 contract MaverickChaserStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     using SafeERC20 for IERC20;
@@ -143,7 +105,7 @@ contract MaverickChaserStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
             })
         );
 
-        // Flashloan del activo de deuda para desbloquear el colateral
+        // Flashloan the debt asset to unlock the collateral
         flashLoanPool.flashLoanSimple(
             address(this),
             debtAsset,
@@ -156,8 +118,8 @@ contract MaverickChaserStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     }
 
     /**
-     * @notice Callback del flashloan.
-     * @dev    Ejecuta el "momentum switch" de forma atómica.
+     * @notice Flashloan callback.
+     * @dev    Executes the "momentum switch" atomically.
      */
     function executeOperation(
         address asset,
@@ -171,11 +133,11 @@ contract MaverickChaserStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
 
         MaverickData memory data = abi.decode(params, (MaverickData));
 
-        // 1. Repagar la deuda del usuario con el flashloan (desbloquear colateral)
+        // 1. Repay user debt with the flashloan (unlock collateral)
         IERC20(data.debtAsset).approve(address(aavePool), amount);
         aavePool.repay(data.debtAsset, amount, data.interestRateMode, data.user);
 
-        // 2. Retirar el colateral que está cayendo (Asset A) usando el patrón aToken
+        // 2. Withdraw the falling collateral (Asset A) using the aToken pattern
         address aTokenFailing = _getAToken(data.failingAsset);
         IERC20Minimal(aTokenFailing).transferFrom(
             data.user,
@@ -205,35 +167,35 @@ contract MaverickChaserStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
 
         uint256 momentumReceived = amounts[amounts.length - 1];
 
-        // 4. Calcular flashloan totalOwed ANTES de depositar colateral
+        // 4. Calculate totalOwed BEFORE depositing collateral
         uint256 totalOwed = amount + premium;
 
-        // Si el momentum asset es el mismo que el debt asset (ej: USDC→USDC),
-        // separar la cantidad necesaria para repagar el flashloan antes de depositar.
+        // If momentum asset is the same as debt asset (e.g., USDC→USDC),
+        // separate the amount needed to repay flashloan before depositing.
         uint256 toDeposit;
         if (data.momentumAsset == data.debtAsset) {
-            // Caso: usamos el mismo token (ej: USDC) como "momentum" (huida a stables)
-            // Necesitamos retener totalOwed para el flashloan
+            // Case: using the same token (e.g., USDC) as "momentum" (flight to stables)
+            // Need to retain totalOwed for the flashloan
             require(momentumReceived > totalOwed, "Insufficient swap for flashloan");
             toDeposit = momentumReceived - totalOwed;
         } else {
-            // Caso normal: Asset B es diferente (ej: BTC), no hay conflicto con el FL
+            // Normal case: Asset B is different (e.g., BTC), no conflict with FL
             toDeposit = momentumReceived;
         }
 
-        // 5. Depositar Asset B como nuevo colateral (en nombre del usuario)
+        // 5. Deposit Asset B as new collateral (on behalf of the user)
         if (toDeposit > 0) {
             IERC20(data.momentumAsset).approve(address(aavePool), toDeposit);
             aavePool.supply(data.momentumAsset, toDeposit, data.user, 0);
         }
 
-        // 6. Repagar flashloan + premium
+        // 6. Repay flashloan + premium
         IERC20(asset).approve(address(aavePool), totalOwed);
 
         return true;
     }
 
-    /// @dev Retorna la dirección del aToken correspondiente a un asset en Avalanche C-Chain.
+    /// @dev Returns the aToken address for a given asset on Avalanche C-Chain.
     function _getAToken(address asset) internal pure returns (address) {
         if (asset == 0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7) {
             return 0x6d80113e533a2C0fe82EaBD35f1875DcEA89Ea97; // aWAVAX

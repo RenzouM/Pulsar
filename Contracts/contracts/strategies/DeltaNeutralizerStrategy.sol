@@ -2,78 +2,44 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "../interfaces/AaveV3Interfaces.sol";
+
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPulsarStrategy} from "../interfaces/IPulsarStrategy.sol";
 
-// Interfaces mínimas de Aave V3
-interface IPool {
-    function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf) external returns (uint256);
-    function borrow(address asset, uint256 amount, uint256 interestRateMode, uint16 referralCode, address onBehalfOf) external;
-    function withdraw(address asset, uint256 amount, address to) external returns (uint256);
-}
-
-interface IFlashLoanSimpleReceiver {
-    function executeOperation(
-        address asset,
-        uint256 amount,
-        uint256 premium,
-        address initiator,
-        bytes calldata params
-    ) external returns (bool);
-}
-
-interface IPoolFlashLoan {
-    function flashLoanSimple(
-        address receiverAddress,
-        address asset,
-        uint256 amount,
-        bytes calldata params,
-        uint16 referralCode
-    ) external;
-}
-
-interface ISwapRouter {
-    function swapExactTokensForTokens(
-        uint256 amountIn,
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external returns (uint256[] memory amounts);
-}
-
+// Minimal Aave V3 interfaces
 /**
  * @title DeltaNeutralizerStrategy
  * @notice Strategy 6 — "Delta Neutralizer" / "The Flip"
- *         Tipo: DINÁMICA (requiere agente AI)
+ *         Type: DYNAMIC (requires AI agent)
  *
- *         Concepto:
- *         Cubre el riesgo de precio igualando la denominación de deuda y colateral
- *         para lograr delta neutralidad.
+ *         Concept:
+ *         Covers price risk by matching debt and collateral denomination
+ *         to achieve delta neutrality.
  *
- *         Escenario:
- *         El usuario está Long ETH (colateral) y Short USDC (deuda). ETH se desploma.
- *         En vez de cerrar o ir a stables, el agente reestructura la denominación de
- *         la deuda para que coincida con el colateral.
+ *         Scenario:
+ *         User is Long ETH (collateral) and Short USDC (debt). ETH crashes.
+ *         Instead of closing or going to stables, the agent restructures the debt
+ *         denomination to match the collateral.
  *
- *         Ejecución (transacción atómica):
- *         1. Flashloan del activo de deuda actual (ej: USDC) para repagar toda la deuda.
- *         2. Pedir prestado el activo de colateral (ej: ETH contra ETH como colateral).
- *         3. Vender el ETH prestado por USDC para repagar el flashloan.
+ *         Execution (atomic transaction):
+ *         1. Flashloan current debt asset (e.g., USDC) to repay all debt.
+ *         2. Borrow the collateral asset (e.g., ETH against ETH as collateral).
+ *         3. Sell borrowed ETH for USDC to repay the flashloan.
  *
- *         Resultado:
- *         - Posición: Long ETH / Short ETH = Delta Neutral.
- *         - HF: Bloqueado — inmune a movimientos de precio del activo subyacente.
- *         - Tradeoff: Si ETH se recupera, el usuario no se beneficia.
+ *         Result:
+ *         - Position: Long ETH / Short ETH = Delta Neutral.
+ *         - HF: Locked — immune to price movements of the underlying asset.
+ *         - Tradeoff: If ETH recovers, the user does not benefit.
  *
  * @dev    Params (abi.encode):
- *         - address currentDebtAsset:   Deuda actual (ej: USDC).
- *         - address collateralAsset:    Colateral (ej: WETH) — se usará como nueva deuda.
- *         - uint256 debtAmount:         Monto total de deuda a repagar.
- *         - uint256 borrowAmount:       Cantidad del colateral asset a pedir prestado.
- *         - uint256 minSwapOut:         Slippage protection para el swap.
- *         - uint256 currentRateMode:    Rate mode de la deuda actual (1=stable, 2=variable).
- *         - uint256 newRateMode:        Rate mode para la nueva deuda (1=stable, 2=variable).
+ *         - address currentDebtAsset:    Current debt (e.g., USDC).
+ *         - address collateralAsset:      Collateral (e.g., WETH) — will be used as new debt.
+ *         - uint256 debtAmount:           Total debt amount to repay.
+ *         - uint256 borrowAmount:         Amount of collateral asset to borrow.
+ *         - uint256 minSwapOut:           Slippage protection for the swap.
+ *         - uint256 currentRateMode:      Rate mode of current debt (1=stable, 2=variable).
+ *         - uint256 newRateMode:          Rate mode for new debt (1=stable, 2=variable).
  */
 contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     using SafeERC20 for IERC20;
@@ -140,7 +106,7 @@ contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
             })
         );
 
-        // Flashloan del activo de deuda actual para repagar toda la deuda
+        // Flashloan current debt asset to repay all debt
         flashLoanPool.flashLoanSimple(
             address(this),
             currentDebtAsset,
@@ -153,11 +119,11 @@ contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     }
 
     /**
-     * @notice Callback del flashloan.
-     * @dev    Ejecuta el "flip" de denominación de deuda de forma atómica.
+     * @notice Flashloan callback.
+     * @dev    Executes the debt denomination "flip" atomically.
      *
-     *         Antes: Long ETH (colateral) / Short USDC (deuda)
-     *         Después: Long ETH (colateral) / Short ETH (deuda) = Delta Neutral
+     *         Before: Long ETH (collateral) / Short USDC (debt)
+     *         After: Long ETH (collateral) / Short ETH (debt) = Delta Neutral
      */
     function executeOperation(
         address asset,
@@ -171,13 +137,13 @@ contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
 
         NeutralizerData memory data = abi.decode(params, (NeutralizerData));
 
-        // 1. Repagar TODA la deuda actual (ej: USDC)
+        // 1. Repay ALL current debt (e.g., USDC)
         IERC20(data.currentDebtAsset).approve(address(aavePool), amount);
         aavePool.repay(data.currentDebtAsset, amount, data.currentRateMode, data.user);
 
-        // 2. Pedir prestado el activo de colateral (ej: pedir ETH prestado contra ETH como colateral)
-        //    Esto crea la nueva deuda denominada en el mismo activo que el colateral.
-        //    NOTA: El usuario debe haber dado credit delegation para este tipo de borrow.
+        // 2. Borrow the collateral asset (e.g., borrow ETH against ETH as collateral)
+        //    This creates new debt denominated in the same asset as the collateral.
+        //    NOTE: User must have granted credit delegation for this type of borrow.
         aavePool.borrow(
             data.collateralAsset,
             data.borrowAmount,
@@ -186,8 +152,8 @@ contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
             data.user
         );
 
-        // 3. Swap: Collateral Asset prestado → Debt Asset original (ETH → USDC)
-        //    Para poder repagar el flashloan
+        // 3. Swap: Borrowed Collateral Asset → Original Debt Asset (ETH → USDC)
+        //    To be able to repay the flashloan
         address[] memory path = new address[](2);
         path[0] = data.collateralAsset;
         path[1] = data.currentDebtAsset;
@@ -202,11 +168,11 @@ contract DeltaNeutralizerStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
             block.timestamp + 300
         );
 
-        // 4. Repagar flashloan + premium
+        // 4. Repay flashloan + premium
         uint256 totalOwed = amount + premium;
         IERC20(asset).approve(address(aavePool), totalOwed);
 
-        // 5. Aprobar fee para el Guardian
+        // 5. Approve fee for the Guardian
         IERC20(data.currentDebtAsset).approve(guardian, amount);
 
         return true;

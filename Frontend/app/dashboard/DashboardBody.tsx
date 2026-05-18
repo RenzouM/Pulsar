@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useFetchWithPayment, useActiveAccount } from "thirdweb/react";
-import { client } from "../thirdwebClient";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useActiveAccount } from "thirdweb/react";
 import { sileo } from "sileo";
 
 import { useDashboardStore } from "../store/useDashboardStore";
@@ -10,10 +9,27 @@ import { ProtocolPosition, Strategy, Integration, Asset } from "../types/types";
 import TokenIcon from "../components/icons/TokenIcon";
 
 import { useNavigationStore } from "../store/useNavigationStore";
-import { PositionGuardiansModal } from "./modals/PositionGuardiansModal";
-import { PositionDetailsModal } from "./modals/PositionDetailsModal";
-import { SavedGuardiansModal } from "./modals/SavedGuardiansModal";
-import { ProtectModal } from "./modals/ProtectModal";
+import dynamic from "next/dynamic";
+
+const PositionGuardiansModal = dynamic(() =>
+  import("./modals/PositionGuardiansModal").then(
+    (mod) => mod.PositionGuardiansModal,
+  ),
+);
+const PositionDetailsModal = dynamic(() =>
+  import("./modals/PositionDetailsModal").then(
+    (mod) => mod.PositionDetailsModal,
+  ),
+);
+const SavedGuardiansModal = dynamic(() =>
+  import("./modals/SavedGuardiansModal").then((mod) => mod.SavedGuardiansModal),
+);
+const ProtectModal = dynamic(() =>
+  import("./modals/ProtectModal").then((mod) => mod.ProtectModal),
+);
+const NotificationsModal = dynamic(() =>
+  import("./modals/NotificationsModal").then((mod) => mod.NotificationsModal),
+);
 import { dashboardService } from "../services/dashboardService";
 
 interface TransactionsTableProps {}
@@ -23,6 +39,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
   const {
     positions,
     strategies,
+    positionGuardians,
     protocols: storedProtocols,
     loading,
     fetchDashboardData,
@@ -56,6 +73,8 @@ export default function TransactionsTable({}: TransactionsTableProps) {
   const [editingGuardianId, setEditingGuardianId] = useState<string | null>(
     null,
   );
+  const [infoGuardian, setInfoGuardian] = useState<Strategy | null>(null);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
 
   // Protocol Filter State
   const [selectedProtocol, setSelectedProtocol] = useState("All Protocols");
@@ -78,11 +97,6 @@ export default function TransactionsTable({}: TransactionsTableProps) {
     return () => clearTimeout(timer);
   }, [refreshCooldown]);
 
-  // Simulation state
-  // x402 payment integration
-  const { fetchWithPayment, isPending: isPaymentPending } =
-    useFetchWithPayment(client);
-
   const handleStake = async () => {
     console.log(`Staking process initiated`);
     setNewGuardianModal(false);
@@ -100,6 +114,9 @@ export default function TransactionsTable({}: TransactionsTableProps) {
   const [isSubscribing, setIsSubscribing] = useState(false);
 
   const handleProtectMode = async (
+    guardianId: string,
+    guardianName: string,
+    threshold: string,
     positionId: string,
     mode: "MANUAL" | "AUTOMATIC",
   ) => {
@@ -109,57 +126,101 @@ export default function TransactionsTable({}: TransactionsTableProps) {
         return;
       }
       setIsSubscribing(true);
-      console.log(`Step 1: Requesting ${mode} subscription...`);
 
-      // 1. Initial Request (Will return 402 Payment Required)
+      // Parse positionId upfront (format: "protocol-version-chainId" e.g. "aave-v3-43114")
+      const lastHyphenIndex = positionId.lastIndexOf("-");
+      if (lastHyphenIndex === -1) {
+        sileo.error({ title: "Invalid position ID format." });
+        return;
+      }
+      let protocol = positionId.substring(0, lastHyphenIndex);
+      const chainId = positionId.substring(lastHyphenIndex + 1);
+      protocol = protocol.replace(/-v\d+$/, "").toUpperCase();
+      if (!protocol.startsWith("AAVE")) protocol = "AAVE";
+
+      console.log(
+        `Step 1: Requesting ${mode} subscription for guardian ${guardianId}...`,
+      );
+
+      // Step 1: Check if payment is required
       let response = await fetch("/api/kite/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userAddress: account.address, mode }),
+        body: JSON.stringify({
+          userAddress: account.address,
+          mode,
+          guardianId,
+          protocol,
+          chainId,
+        }),
       });
 
-      // 2. Intercept x402 Payment Required
+      // Step 2: x402 Payment Required — request ONE single signature for both payment + assignment
       if (response.status === 402) {
         const errorData = await response.json();
         console.warn(
-          `Step 2: Received 402 Payment Required from Backend. Info:`,
+          `Step 2: Received 402. Requesting single signature for payment + assignment...`,
           errorData.payment,
         );
 
-        // 3. Trigger Wallet Signature and settle via a Promise to show loading toast
-        const paymentPromise = new Promise(async (resolve, reject) => {
+        // Helper to shorten address for aesthetics
+        const shortenAddr = (addr: string) =>
+          `${addr.slice(0, 14)}...${addr.slice(-6)}`;
+
+        // Single unified operation: 1 signature covers both x402 payment AND guardian assignment
+        const unifiedMessage = [
+          `Authorize Guardian Activation`,
+          ``,
+          `Guardian Assignment`,
+          `  Guardian: ${guardianName}`,
+          `  Threshold: ${threshold}`,
+          `  Position: ${protocol} on chain ${chainId}`,
+          `  Mode: ${mode}`,
+          ``,
+          `Payment Authorization`,
+          `  Amount: $${errorData.payment.amount} USD`,
+          `  Payee: ${shortenAddr(errorData.payment.payee)}`,
+          `  Reason: ${errorData.payment.reason}`,
+        ].join("\n");
+
+        const operationPromise = new Promise(async (resolve, reject) => {
           try {
-            const messageToSign = `Approve x402 Payment Authorization\n\nAmount: $${errorData.payment.amount}\nPayee: ${errorData.payment.payee}\nReason: ${errorData.payment.reason}`;
-            let signature;
+            // ONE signature for both operations
+            let signature: string;
             try {
-              signature = await account.signMessage({ message: messageToSign });
-            } catch (signError) {
-              return reject(new Error("User rejected the payment signature."));
+              signature = await account.signMessage({
+                message: unifiedMessage,
+              });
+            } catch {
+              return reject(new Error("User rejected the signature."));
             }
 
             const paymentPayload = JSON.stringify({
-              signature: signature,
+              signature,
               amount: errorData.payment.amount,
               payee: errorData.payment.payee,
             });
-
             const signedToken =
               typeof window !== "undefined"
                 ? btoa(paymentPayload)
                 : Buffer.from(paymentPayload).toString("base64");
 
-            console.log(
-              "Step 3: Signature generated. Resending request with X-Payment header...",
-            );
+            console.log("Step 3: Submitting payment with X-Payment header...");
 
-            // 4. Resend request with X-Payment header attached
+            // Step 3: Settle x402 payment
             const settleResponse = await fetch("/api/kite/subscribe", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
                 "X-Payment": signedToken,
               },
-              body: JSON.stringify({ userAddress: account.address, mode }),
+              body: JSON.stringify({
+                userAddress: account.address,
+                mode,
+                guardianId,
+                protocol,
+                chainId,
+              }),
             });
 
             if (!settleResponse.ok) {
@@ -168,49 +229,91 @@ export default function TransactionsTable({}: TransactionsTableProps) {
               );
             }
 
-            const data = await settleResponse.json();
-            resolve(data);
+            console.log("Step 4: Payment confirmed. Assigning guardian...");
+
+            // Step 4: Assign guardian using the SAME signature (no extra sign popup)
+            await dashboardService.assignGuardianToPosition({
+              address: account.address,
+              guardianId,
+              protocol,
+              chainId,
+              mode,
+              signature,
+              message: unifiedMessage,
+            });
+
+            resolve(true);
           } catch (error) {
             reject(error);
           }
         });
 
-        sileo.promise(paymentPromise, {
+        sileo.promise(operationPromise, {
           loading: {
-            title: "x402 Payment Required",
-            description: `Awaiting wallet signature for ${errorData.payment.reason.toLowerCase()}...`,
+            title: "Awaiting Signature",
+            description: `Sign once to authorize payment & activate guardian...`,
             fill: "#f3f4f6",
             styles: { title: "text-orange!", description: "text-black/75!" },
           },
-          success: (data: any) => ({
-            title: "Subscription Active",
-            description: data.message,
+          success: () => ({
+            title: "Guardian Activated",
+            description:
+              "Payment processed and guardian is now protecting this position.",
             fill: "#f3f4f6",
             styles: { title: "text-green!", description: "text-black/75!" },
           }),
           error: (err: any) => ({
-            title: "Subscription Failed",
-            description: err.message || "Failed to complete x402 payment.",
+            title: "Activation Failed",
+            description: err?.message
+              ? String(err.message)
+              : "Could not activate guardian.",
             fill: "#f3f4f6",
             styles: { title: "text-red!", description: "text-black/75!" },
           }),
         });
 
-        await paymentPromise;
-        setShowProtectModal(false);
+        await operationPromise;
+        await fetchDashboardData(account.address);
       } else if (!response.ok) {
         throw new Error("Subscription failed.");
       } else {
-        // Handle cases where no payment was required (e.g. valid free token)
-        const data = await response.json();
+        // No payment required (free or already subscribed) — still need 1 signature for assignment
+        const unifiedMessage = [
+          `Assign Guardian`,
+          ``,
+          `  Guardian: ${guardianName}`,
+          `  Threshold: ${threshold}`,
+          `  Position: ${protocol} on chain ${chainId}`,
+          `  Mode: ${mode}`,
+        ].join("\n");
+
+        let signature: string;
+        try {
+          signature = await account.signMessage({ message: unifiedMessage });
+        } catch {
+          sileo.error({ title: "Signature rejected." });
+          return;
+        }
+
+        await dashboardService.assignGuardianToPosition({
+          address: account.address,
+          guardianId,
+          protocol,
+          chainId,
+          mode,
+          signature,
+          message: unifiedMessage,
+        });
+
+        await fetchDashboardData(account.address);
+
         sileo.success({
-          title: "Subscription Active",
-          description: data.message,
+          title: "Guardian Activated",
+          description: "Your guardian is now protecting this position.",
           duration: 4500,
           fill: "#f3f4f6",
           styles: { title: "text-green!", description: "text-black/75!" },
         });
-        setShowProtectModal(false);
       }
     } catch (error: any) {
       console.error(error);
@@ -219,14 +322,99 @@ export default function TransactionsTable({}: TransactionsTableProps) {
         !error.message?.includes("User rejected")
       ) {
         sileo.error({
-          title: "Subscription Failed",
+          title: "Activation Failed",
           fill: "#f3f4f6",
-          styles: {
-            title: "text-red!",
-            description: "text-black/75!",
-          },
+          styles: { title: "text-red!", description: "text-black/75!" },
         });
       }
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
+
+  const handleUnprotectMode = async (
+    guardianId: string,
+    guardianName: string,
+    threshold: string,
+    positionId: string,
+  ) => {
+    try {
+      if (!account?.address) {
+        sileo.error({ title: "Please connect wallet first" });
+        return;
+      }
+      setIsSubscribing(true);
+
+      const lastHyphenIndex = positionId.lastIndexOf("-");
+      if (lastHyphenIndex === -1) {
+        sileo.error({ title: "Invalid position ID format." });
+        return;
+      }
+      let protocol = positionId.substring(0, lastHyphenIndex);
+      const chainId = positionId.substring(lastHyphenIndex + 1);
+      protocol = protocol.replace(/-v\d+$/, "").toUpperCase();
+      if (!protocol.startsWith("AAVE")) protocol = "AAVE";
+
+      const unifiedMessage = [
+        `Remove Guardian Protection`,
+        ``,
+        `  Guardian: ${guardianName}`,
+        `  Threshold: ${threshold}`,
+        `  Position: ${protocol} on chain ${chainId}`,
+      ].join("\n");
+
+      const operationPromise = new Promise(async (resolve, reject) => {
+        try {
+          let signature: string;
+          try {
+            signature = await account.signMessage({ message: unifiedMessage });
+          } catch {
+            return reject(new Error("User rejected the signature."));
+          }
+
+          await dashboardService.unassignGuardianFromPosition(
+            guardianId,
+            account.address,
+            protocol,
+            chainId,
+            signature,
+            unifiedMessage,
+          );
+
+          resolve(true);
+        } catch (error) {
+          reject(error);
+        }
+      });
+
+      sileo.promise(operationPromise, {
+        loading: {
+          title: "Awaiting Signature",
+          description: `Sign to remove guardian from this position...`,
+          fill: "#f3f4f6",
+          styles: { title: "text-orange!", description: "text-black/75!" },
+        },
+        success: () => ({
+          title: "Guardian Removed",
+          description: "Guardian is no longer protecting this position.",
+          fill: "#f3f4f6",
+          styles: { title: "text-green!", description: "text-black/75!" },
+        }),
+        error: (err: any) => ({
+          title: "Removal Failed",
+          description: err?.message
+            ? String(err.message)
+            : "Could not remove guardian.",
+          fill: "#f3f4f6",
+          styles: { title: "text-red!", description: "text-black/75!" },
+        }),
+      });
+
+      await operationPromise;
+      await fetchDashboardData(account.address);
+    } catch (error: any) {
+      console.error(error);
+      sileo.error({ title: "Error removing guardian" });
     } finally {
       setIsSubscribing(false);
     }
@@ -242,30 +430,70 @@ export default function TransactionsTable({}: TransactionsTableProps) {
       return;
     }
 
+    const guardian = strategies.find((s) => s.id === guardianId);
+    const guardianName = guardian?.strategyType || "Unknown Guardian";
+    const guardianCondition = guardian?.strategyCondition || "";
+
+    // Find all positions this guardian is currently protecting (alive only)
+    const protectedPositionLinks = positionGuardians.filter(
+      (pg: any) => pg.id === guardianId && pg.status === "alive",
+    );
+    const protectedCount = protectedPositionLinks.length;
+
+    const protectionWarning =
+      protectedCount > 0
+        ? ` ⚠️ This guardian is currently protecting ${protectedCount} position${protectedCount > 1 ? "s" : ""}. Removing it will also deactivate that protection.`
+        : "";
+
     sileo.warning({
       title: "Remove Guardian",
-      description: "Are you sure you want to remove this guardian?",
+      description: `Are you sure you want to remove ${guardianName} (${guardianCondition}) from the hub?${protectionWarning}`,
       fill: "#f3f4f6",
       styles: { title: "text-yellow!", description: "text-black/75!" },
       button: {
         title: "Accept",
         onClick: async () => {
           try {
-            const message = `Approve removing guardian ${guardianId}`;
+            const message = [
+              `Approve removing guardian`,
+              ``,
+              `  Guardian: ${guardianName}`,
+              `  Condition: ${guardianCondition}`,
+              `  ID: ${guardianId}`,
+            ].join("\n");
+
             const signature = await account.signMessage({ message });
 
-            await dashboardService.removeGuardian(guardianId, {
-              walletAddress: account.address,
+            // Step 1: Unprotect all positions this guardian is assigned to
+            for (const link of protectedPositionLinks) {
+              await dashboardService.unassignGuardianFromPosition(
+                guardianId,
+                account.address,
+                link.protocol,
+                link.chainId?.toString(),
+                signature,
+                message,
+              );
+            }
+
+            // Step 2: Remove from hub
+            await dashboardService.removeGuardian(
+              guardianId,
+              account.address,
               signature,
               message,
-            });
+            );
 
             if (account?.address) {
               await fetchDashboardData(account.address);
             }
+
             sileo.success({
               title: "Guardian Removed",
-              description: "The guardian has been successfully deleted.",
+              description:
+                protectedCount > 0
+                  ? `Guardian removed and ${protectedCount} position${protectedCount > 1 ? "s" : ""} deprotected.`
+                  : "The guardian has been successfully removed from the hub.",
               fill: "#f3f4f6",
               styles: { title: "text-green!", description: "text-black/75!" },
             });
@@ -375,121 +603,169 @@ export default function TransactionsTable({}: TransactionsTableProps) {
     <img
       src={protocol.icon}
       alt={protocol.name}
+      width={24}
+      height={24}
       className={`${sizeClass} object-contain rounded-full`}
     />
   );
 
   return (
-    <div className="flex flex-col flex-1 h-full overflow-hidden space-y-4 p-1 ">
+    <div className="flex flex-col flex-1 h-full space-y-4">
       {activeTab === "positions" && account && (
         <>
           {/* Stats Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 sm:gap-3">
-            <div className="bg-linear-to-br  from-orange-50 to-orange-100 p-4 rounded-3xl border border-orange-200 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-600">
-                  Total Collateral
-                </span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="200"
-                  height="200"
-                  viewBox="0 0 24 24"
-                  fill="#000000"
-                  className="w-5 h-5 hidden sm:block">
-                  <g fill="none" fillRule="evenodd">
-                    <path d="M24 0v24H0V0h24ZM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035c-.01-.004-.019-.001-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427c-.002-.01-.009-.017-.017-.018Zm.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093c.012.004.023 0 .029-.008l.004-.014l-.034-.614c-.003-.012-.01-.02-.02-.022Zm-.715.002a.023.023 0 0 0-.027.006l-.006.014l-.034.614c0 .012.007.02.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01l-.184-.092Z"></path>
-                    <path
-                      fill="#555555"
-                      d="M11.298 2.195a2 2 0 0 1 1.404 0l7 2.625A2 2 0 0 1 21 6.693v5.363a9 9 0 0 1-4.975 8.05l-3.354 1.676a1.5 1.5 0 0 1-1.342 0l-3.354-1.677A9 9 0 0 1 3 12.055V6.694A2 2 0 0 1 4.298 4.82l7-2.625ZM13 11.732A2 2 0 0 0 12 8a2 2 0 0 0-1 3.732V15a1 1 0 1 0 2 0v-3.268Z"></path>
-                  </g>
-                </svg>
-              </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {formatUSD(totalCollateralValue)}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">
-                Across{" "}
-                {selectedChain === "All Networks"
-                  ? "all protocols"
-                  : selectedChain}
-              </p>
-            </div>
+          <div className="border backdrop-blur-md bg-gray-100 border-white py-3 p-1 rounded-[2.5rem] flex flex-col gap-4 text-xs text-gray-500 text-center font-medium">
+            <p className=" font-semibold uppercase tracking-wide">
+              Across{" "}
+              <span
+                className={`${
+                  selectedChain === "All Networks"
+                    ? "text-gray-500"
+                    : "text-red-600"
+                }`}>
+                {selectedChain === "All Networks" ? "all" : selectedChain}{" "}
+                {selectedChain === "All Networks" ? "Networks" : "Network"}
+              </span>
+            </p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 sm:gap-3 px-1">
+              <div className="relative overflow-hidden group bg-orange-200/50 py-4 px-6 rounded-4xl border border-white/70 hover:border-orange-200/70 hover:bg-orange-100/60 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+                {/* Decorative Glow */}
 
-            <div className="bg-linear-to-br from-red-50 to-red-100 p-4 rounded-3xl border border-red-200 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-600">
-                  Total Borrowed
-                </span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="200"
-                  height="200"
-                  viewBox="0 0 750 710"
-                  className="w-5 h-5 hidden sm:block">
-                  <path
-                    fill="#555555"
-                    d="M713 39q11-3 20 4t8 18v369q0 8-4 14t-12 9q-58 17-116 18t-116-5t-116-18t-116-18t-116-7t-116 16q-11 3-20-5t-9-18V48q0-18 16-23Q74 8 132 6t116 6t117 17l116 18q57 9 116 7t116-15zM371 355q17 0 32-9t26-25t18-37t6-45t-6-45t-18-37t-26-25t-32-9t-32 9t-27 25t-17 37l-7 45q-4 24 7 45t17 37t27 25t32 9z"></path>
-                </svg>
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Total Collateral
+                  </span>
+                  <div className="w-8 h-8 flex items-center justify-center text-orange-600">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-5 h-5">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="relative z-10">
+                  <p className="text-2xl font-black text-gray-900 tracking-tight">
+                    {formatUSD(totalCollateralValue)}
+                  </p>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-gray-900">
-                {formatUSD(totalDebtValue)}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">
-                Across{" "}
-                {selectedChain === "All Networks"
-                  ? "all protocols"
-                  : selectedChain}
-              </p>
-            </div>
 
-            <div className="bg-linear-to-br col-span-2 sm:col-span-1 from-purple-50 to-purple-100 p-4 rounded-3xl border border-purple-200 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-gray-600">
-                  Active Positions
-                </span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="200"
-                  height="200"
-                  viewBox="0 0 512 512"
-                  className="w-5 h-5 hidden sm:block">
-                  <path
-                    fill="#555555"
-                    d="M256 17.108c-75.73 0-137.122 61.392-137.122 137.122c.055 23.25 6.022 46.107 11.58 56.262L256 494.892l119.982-274.244h-.063a137.131 137.131 0 0 0 17.202-66.418C393.122 78.5 331.73 17.108 256 17.108zm0 68.56a68.56 68.56 0 0 1 68.56 68.562A68.56 68.56 0 0 1 256 222.79a68.56 68.56 0 0 1-68.56-68.56A68.56 68.56 0 0 1 256 85.67z"></path>
-                </svg>
+              <div className="relative overflow-hidden group bg-red-100/50 backdrop-blur-md py-4 px-6 rounded-4xl border border-white/70 hover:border-red-200/70 hover:bg-red-100/60 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+                {/* Decorative Glow */}
+
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Total Borrowed
+                  </span>
+                  <div className="w-8 h-8 flex items-center justify-center text-red-600">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-5 h-5">
+                      <line x1="12" y1="1" x2="12" y2="23" />
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="relative z-10">
+                  <p className="text-2xl font-black text-gray-900 tracking-tight">
+                    {formatUSD(totalDebtValue)}
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <p className="text-2xl font-bold text-gray-900">
-                  {filteredPositions.length}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {"("}
-                  {
-                    filteredPositions.filter(
-                      (p: ProtocolPosition) => p.status === "PROTECTED",
-                    ).length
-                  }{" "}
-                  protected{")"}
-                </p>
+
+              <div className="relative overflow-hidden group bg-purple-100/50 backdrop-blur-md py-4 px-6 rounded-4xl border border-white/70 hover:border-purple-200/70 hover:bg-purple-100/60 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+                {/* Decorative Glow */}
+
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Active Positions
+                  </span>
+                  <div className="w-8 h-8 flex items-center justify-center text-purple-600">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-5 h-5">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="relative z-10">
+                  <p className="text-2xl font-black text-gray-900 tracking-tight">
+                    {filteredPositions.length}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Across{" "}
-                {selectedChain === "All Networks"
-                  ? "all protocols"
-                  : selectedChain}
-              </p>
+
+              <div className="relative overflow-hidden group bg-green-100/50 backdrop-blur-md py-4 px-6 rounded-4xl border border-white/70 hover:border-green-200/70 hover:bg-green-100/60 transition-all duration-500 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+                {/* Decorative Glow */}
+
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    Protected Positions
+                  </span>
+                  <div className="w-8 h-8 flex items-center justify-center text-green-600">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-5 h-5">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="relative z-10">
+                  <p className="text-2xl font-black text-gray-900 tracking-tight">
+                    {
+                      filteredPositions.filter(
+                        (p: ProtocolPosition) => p.status === "PROTECTED",
+                      ).length
+                    }
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 w-full">
+
+          <div className="flex items-center gap-2 w-full px-1">
             {/* PROTOCOL DROPDOWN */}
-            <div className="relative w-full max-w-46">
+            <div className="relative w-full max-w-44 text-sm">
               <button
                 onClick={() =>
                   setIsProtocolDropdownOpen(!isProtocolDropdownOpen)
                 }
                 disabled={!account}
-                className={`flex w-full items-center gap-2 bg-white border border-gray-200 rounded-full p-3 shadow-xs transition-all duration-200 justify-center hover:bg-gray-50 cursor-pointer ${
+                className={`flex w-full items-center gap-2 bg-white border border-gray-100/70 rounded-full p-3 shadow-xs transition-all duration-200 justify-center hover:bg-gray-50 cursor-pointer ${
                   !account
                     ? "opacity-50 cursor-not-allowed grayscale"
                     : "hover:bg-gray-50 cursor-pointer"
@@ -569,8 +845,8 @@ export default function TransactionsTable({}: TransactionsTableProps) {
             </div>
             <div className="w-full h-px bg-orange-400/30" />
           </div>
-          <div className="flex-1 min-h-0 flex flex-col bg-white/70 backdrop-blur-xl rounded-4xl shadow-sm border border-white/20">
-            <div className="px-4 py-3 bg-linear-to-r rounded-t-3xl from-gray-50 to-gray-100 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex-1 min-h-0 flex flex-col bg-white/70 backdrop-blur-xl rounded-t-3xl rounded-b-4xl border border-white/50 overflow-hidden">
+            <div className="px-4 py-3 rounded-t-3xl   bg-gray-100 border-b border-gray-200 flex items-center justify-between">
               <h3 className="text-base font-semibold text-gray-900">
                 Active Positions
               </h3>
@@ -626,10 +902,32 @@ export default function TransactionsTable({}: TransactionsTableProps) {
               </button>
             </div>
 
-            <div className="flex flex-col flex-1 min-h-0 space-y-2 overflow-y-auto p-2">
+            <div className="flex flex-col flex-1 min-h-0  space-y-2 overflow-y-auto p-2 bg-gray-100">
               {loading ? (
-                <div className="flex-1 flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                <div className="flex-1 flex flex-col space-y-2 w-full">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="animate-pulse bg-white/40 backdrop-blur-md p-4 rounded-3xl border border-white/50 shadow-sm w-full flex flex-col justify-center">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 rounded-full bg-gray-200"></div>
+                        <div className="flex-1">
+                          <div className="h-5 bg-gray-200 rounded-sm w-32 mb-2"></div>
+                          <div className="h-3 bg-gray-200 rounded-sm w-24"></div>
+                        </div>
+                        <div className="w-24 h-6 rounded-full bg-gray-200"></div>
+                      </div>
+                      <div className="w-full h-px bg-gray-200 mb-4"></div>
+                      <div className="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                        <div className="h-10 bg-gray-200 rounded-sm w-full hidden sm:block"></div>
+                        <div className="h-10 bg-gray-200 rounded-sm w-full hidden sm:block"></div>
+                        <div className="h-10 bg-gray-200 rounded-sm w-full hidden sm:block"></div>
+                        <div className="h-10 bg-gray-200 rounded-sm w-full"></div>
+                        <div className="h-10 bg-gray-200 rounded-sm w-full"></div>
+                        <div className="h-10 bg-gray-200 rounded-sm w-full col-span-2 sm:col-span-5 lg:col-span-1 mt-4 lg:mt-0"></div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : filteredPositions.length > 0 ? (
                 filteredPositions.map((position: ProtocolPosition) => (
@@ -647,6 +945,8 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                             <img
                               src={position.protocolLogo || "/globe.svg"}
                               alt={position.protocol}
+                              width={40}
+                              height={40}
                               className="w-10 h-10 object-contain"
                             />
                           </div>
@@ -660,6 +960,8 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                                 <img
                                   src={position.chainLogo}
                                   alt={position.chain}
+                                  width={16}
+                                  height={16}
                                   className="w-4 h-4 object-contain"
                                 />
                               ) : (
@@ -669,7 +971,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                             </p>
                           </div>
                           <span
-                            className={`ms-auto px-3 py-1 text-xs font-semibold rounded-full ${getStatusColor(
+                            className={`ms-auto px-3 py-1.5 text-xs font-semibold rounded-full ${getStatusColor(
                               position.status,
                             )}`}>
                             {position.status}
@@ -677,9 +979,9 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                         </div>
                         <hr className="w-full h-px bg-gray-200 my-4" />
                         <div className="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-6 gap-3 text-sm text-center items-start">
-                          <div className="flex flex-col gap-1.5">
+                          <div className="items-center space-y-1.5 hidden sm:block">
                             <p className="text-gray-500 text-xs">Collateral</p>
-                            <div className="flex gap-1 mx-auto">
+                            <div className="flex gap-1 justify-center">
                               {position.collateralAssets.map(
                                 (asset: Asset, idx: number) => (
                                   <div key={idx} className="flex">
@@ -692,14 +994,14 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                                 ),
                               )}
                             </div>
-                            <span className="flex text-xs text-gray-950 border-t border-gray-100 pt-1 justify-center">
+                            <p className="flex text-xs text-gray-950 border-t border-gray-100 pt-1 justify-center">
                               {"≈ "}
                               {formatUSD(position.totalCollateral)}
-                            </span>
+                            </p>
                           </div>
-                          <div className="flex flex-col gap-1.5">
+                          <div className="items-center space-y-1.5 hidden sm:block">
                             <p className="text-gray-500 text-xs">Borrowed</p>
-                            <div className="flex gap-1 mx-auto">
+                            <div className="flex gap-1 justify-center">
                               {position.borrowedAssets.map(
                                 (asset: Asset, idx: number) => (
                                   <div key={idx} className="flex">
@@ -712,12 +1014,12 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                                 ),
                               )}
                             </div>
-                            <span className="text-xs text-red-600 border-t border-gray-100 pt-1  block  justify-center">
+                            <p className="text-xs text-red-600 border-t border-gray-100 pt-1  block  justify-center">
                               {"≈ "}
                               {formatUSD(position.totalDebt)}
-                            </span>
+                            </p>
                           </div>
-                          <div className="flex flex-col gap-1.5">
+                          <div className="items-center space-y-1.5 hidden sm:block">
                             <p className="text-gray-500 text-xs">Net APY</p>
                             <p
                               className={`font-bold text-xl ${
@@ -727,11 +1029,11 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                               }`}>
                               {formatNumber(position.netAPY)}%
                             </p>
-                            <span className="text-xs text-gray-400">
+                            <p className="text-xs text-gray-400">
                               Yield - Cost
-                            </span>
+                            </p>
                           </div>{" "}
-                          <div className="flex flex-col gap-1.5">
+                          <div className="items-center space-y-1.5">
                             <p className="text-gray-500 text-xs">
                               Health Factor
                             </p>
@@ -745,11 +1047,11 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                                 {formatNumber(position.healthFactor)}
                               </p>
                             </div>
-                            <span className="text-xs text-gray-400">
+                            <p className="text-xs text-gray-400">
                               Liquidation at 1.0
-                            </span>
+                            </p>
                           </div>
-                          <div className="flex flex-col gap-1.5">
+                          <div className="items-center space-y-1.5">
                             <p className="text-gray-500 text-xs">Protection</p>
                             <p
                               className={`font-bold text-xl ${
@@ -767,25 +1069,24 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                             <button
                               onClick={() => {
                                 setSelectedPosition(position.id);
+                                setShowDetailsModal(true);
+                              }}
+                              className="px-3 py-1.5 rounded-3xl text-xs font-bold transition-all duration-300 cursor-pointer bg-linear-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 hover:scale-105 shadow-md">
+                              Details
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedPosition(position.id);
                                 setShowProtectModal(true);
                               }}
                               disabled={
                                 isSubscribing &&
                                 selectedPosition === position.id
                               }
-                              className={`cursor-pointer px-3 py-1.5 rounded-3xl text-xs font-semibold transition-all duration-300 bg-linear-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 hover:scale-105 shadow-md`}>
+                              className={`cursor-pointer px-3 py-1.5 rounded-3xl text-xs font-bold transition-all duration-300 bg-linear-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700 hover:scale-105 shadow-md`}>
                               {isSubscribing && selectedPosition === position.id
                                 ? "Waiting..."
                                 : "Protect"}
-                            </button>
-
-                            <button
-                              onClick={() => {
-                                setSelectedPosition(position.id);
-                                setShowDetailsModal(true);
-                              }}
-                              className="px-3 py-1.5 rounded-3xl text-xs font-semibold transition-all duration-300 cursor-pointer bg-linear-to-r from-orange-500 to-red-600 text-white hover:from-orange-600 hover:to-red-700 hover:scale-105 shadow-md">
-                              Details
                             </button>
                           </div>
                         </div>
@@ -805,7 +1106,7 @@ export default function TransactionsTable({}: TransactionsTableProps) {
 
       {activeTab === "guardians" && account && (
         <>
-          <div className="flex  items-end gap-2 w-full">
+          <div className="flex items-end gap-2 w-full px-1">
             <button
               onClick={() => {
                 setEditingGuardianId(null);
@@ -826,98 +1127,135 @@ export default function TransactionsTable({}: TransactionsTableProps) {
               </svg>
               New Guardian
             </button>
-            <a
-              href="https://t.me/Pulsar_Protocol"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex p-3 self-start items-center gap-2 bg-white text-gray-600 rounded-3xl text-sm font-medium border border-gray-200 shadow-xs hover:bg-gray-50 transition-all duration-200 transform hover:scale-105">
+            <button
+              onClick={() => setShowNotificationsModal(true)}
+              className="flex p-3 self-start cursor-pointer items-center gap-2 bg-white text-gray-600 rounded-3xl text-sm font-medium border border-gray-200 shadow-xs hover:bg-gray-50 transition-all duration-200 transform hover:scale-105">
               <svg
-                className="w-5 h-5 text-[#24A1DE]"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
                 fill="currentColor"
-                viewBox="0 0 24 24">
-                <path d="M12 2C6.477 2 2 6.477 2 12c0 5.523 4.477 10 10 10s10-4.477 10-10c0-5.523-4.477-10-10-10zm5.891 6.146l-1.897 8.943c-.144.634-.519.789-1.05.492l-2.887-2.126-1.392 1.339c-.154.154-.284.284-.582.284l.207-2.937 5.344-4.828c.232-.207-.051-.322-.36-.117l-6.605 4.156-2.846-.889c-.619-.193-.631-.619.129-.916l11.127-4.29c.515-.193.966.115.708.884z" />
+                className="w-5 h-5">
+                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                <path d="M14.647 4.081a.724 .724 0 0 0 1.08 .448c2.439 -1.485 5.23 1.305 3.745 3.744a.724 .724 0 0 0 .447 1.08c2.775 .673 2.775 4.62 0 5.294a.724 .724 0 0 0 -.448 1.08c1.485 2.439 -1.305 5.23 -3.744 3.745a.724 .724 0 0 0 -1.08 .447c-.673 2.775 -4.62 2.775 -5.294 0a.724 .724 0 0 0 -1.08 -.448c-2.439 1.485 -5.23 -1.305 -3.745 -3.744a.724 .724 0 0 0 -.447 -1.08c-2.775 -.673 -2.775 -4.62 0 -5.294a.724 .724 0 0 0 .448 -1.08c-1.485 -2.439 1.305 -5.23 3.744 -3.745a.722 .722 0 0 0 1.08 -.447c.673 -2.775 4.62 -2.775 5.294 0zm-2.647 4.919a3 3 0 1 0 0 6a3 3 0 0 0 0 -6" />
               </svg>
               Notifications
-            </a>
+            </button>
           </div>
-          <div className="flex flex-col flex-1 min-h-0 bg-white/70 backdrop-blur-xl rounded-3xl shadow-sm border border-white/20 overflow-hidden">
-            <div className="px-4 py-3 bg-linear-to-r from-gray-50 to-gray-100 border-b border-gray-200">
-              <h3 className="text-base font-semibold text-gray-900">
+          <div className="flex flex-col flex-1 bg-white/70 backdrop-blur-xl rounded-t-3xl rounded-b-4xl border border-white/50 overflow-hidden">
+            <div className="bg-gray-100 rounded-t-3xl border-b border-gray-200">
+              <h3 className="text-base px-4 py-3 font-semibold text-gray-900">
                 Saved Guardians
               </h3>
             </div>
 
-            <div className="flex h-full overflow-y-scroll">
+            <div className="p-2  bg-gray-100 pt-4 overflow-y-scroll h-full rounded-b-4xl shadow-sm">
               {loading ? (
-                <div className="flex w-full h-full items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                <div className="grid sm:grid-cols-2 gap-3 w-full h-full">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <div
+                      key={i}
+                      className="animate-pulse bg-white/40 backdrop-blur-md p-4 rounded-4xl border border-white/50 shadow-sm h-46">
+                      <div className="h-6 bg-gray-200 rounded-sm w-1/2 mb-4"></div>
+                      <div className="h-4 bg-gray-200 rounded-sm w-full mb-2"></div>
+                      <div className="h-4 bg-gray-200 rounded-sm w-3/4 mb-3"></div>
+                      <div className="h-6 bg-gray-200 rounded-sm w-full mt-2"></div>
+                    </div>
+                  ))}
                 </div>
               ) : strategies.length > 0 ? (
-                <div className="grid sm:grid-cols-2 gap-3 p-2 w-full h-full">
+                <div className="grid sm:grid-cols-2 gap-3">
                   {strategies.map((strategy: Strategy) => (
                     <div
                       key={strategy.id}
-                      className="mb-auto bg-white/40 backdrop-blur-md p-4 rounded-3xl border border-white/50 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-200 hover:border-orange-300/50">
-                      <div className="flex items-start justify-between gap-1 mb-3">
-                        <div className="grid w-full items-center gap-1 text-md border-b pb-2">
-                          <h4 className="text-xl text-gray-900">
+                      className="bg-white/40 backdrop-blur-md p-4 pb-3 rounded-4xl border border-white/50 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:bg-white/50 transition-all duration-200 hover:border-orange-300/50">
+                      <div className="flex items-start justify-between border-b">
+                        <div className="grid w-full items-center gap-1 text-md  pb-2">
+                          <h4 className="text-lg text-gray-900 flex items-center gap-2">
                             {strategy.strategyType}
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setInfoGuardian(strategy);
+                              }}
+                              className="p-1 hover:bg-gray-100 rounded-full transition-colors cursor-pointer group">
+                              <svg
+                                className="w-4 h-4 text-gray-400 group-hover:text-orange-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                              </svg>
+                            </button>
                           </h4>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xl font-medium text-${
+                          <div
+                            className={`text-lg flex items-center gap-2 font-semibold ${
+                              strategy.thermometer === "Conservative"
+                                ? "text-green-600"
+                                : strategy.thermometer === "Proactive"
+                                  ? "text-orange-600"
+                                  : "text-red-600"
+                            }`}>
+                            <p>{strategy.thermometer}</p>
+                            <p
+                              className={`text-sm flex items-center gap-2 px-2 py-0.5 font-bold ${
                                 strategy.thermometer === "Conservative"
-                                  ? "green"
+                                  ? "text-green-600 bg-green-100 border border-green-100  rounded-4xl w-fit"
                                   : strategy.thermometer === "Proactive"
-                                    ? "orange"
-                                    : "red"
-                              }-600`}>
-                              {strategy.thermometer}
-                            </span>
-                            <h4 className="font-semibold text-gray-700 border py-1 px-3 rounded-4xl border-gray-100 bg-gray-50 me-auto">
+                                    ? "text-orange-600 bg-orange-100 border border-orange-100  rounded-4xl w-fit"
+                                    : "text-red-600 bg-red-100 border border-red-100  rounded-4xl w-fit"
+                              }`}>
                               {strategy.strategyCondition}
-                            </h4>
+                            </p>
                           </div>
                         </div>
                         <button
                           onClick={() => handleRemoveGuardian(strategy.id)}
-                          className="cursor-pointer hover:bg-gray-100 p-1.5 rounded-full transition-colors active:scale-95">
+                          className="cursor-pointer absolute top-4.5 right-4.5 hover:bg-red-50 p-1.5 rounded-full transition-colors active:scale-95 group">
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
-                            width="200"
-                            height="200"
-                            viewBox="0 0 14 14"
-                            className="w-3 h-3 text-red-500">
-                            <path
-                              fill="currentColor"
-                              fillRule="evenodd"
-                              d="M1.707.293A1 1 0 0 0 .293 1.707L5.586 7L.293 12.293a1 1 0 1 0 1.414 1.414L7 8.414l5.293 5.293a1 1 0 0 0 1.414-1.414L8.414 7l5.293-5.293A1 1 0 0 0 12.293.293L7 5.586z"
-                              clipRule="evenodd"></path>
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="w-4 h-4 text-red-400 group-hover:text-red-600 transition-colors">
+                            <path d="M3 6h18"></path>
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
                           </svg>
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-xs text-center mb-3">
-                        <div>
-                          <p className="text-gray-500">S. Rate</p>
-                          <p className="font-semibold text-green-600">
-                            {strategy.uptime}
+                      <div className="flex justify-evenly items-center gap-2 text-xs text-center my-2.5">
+                        <div className="flex justify-center items-center">
+                          <p className="flex items-center h-full  font-bold px-2 py-0.5 rounded-full bg-gray-100 text-orange-600 uppercase tracking-tight">
+                            {strategy.mode}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-gray-500">Strategy</p>
-                          <p className="font-semibold text-gray-900">
-                            {strategy.category || "Static"}
+
+                        {/* <div className="flex justify-center items-center">
+                          <p className="flex items-center h-full  font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 uppercase tracking-tight">
+                            {strategy.category}
                           </p>
-                        </div>
-                        <div>
-                          <p className="text-gray-500">Protocols</p>
-                          <p className="font-semibold text-gray-900">
-                            {strategy.protocolsCount || 1} Position
-                            {strategy.protocolsCount &&
-                            strategy.protocolsCount > 1
-                              ? "s"
-                              : ""}
+                        </div>*/}
+                        <div className="flex justify-center items-center">
+                          <p
+                            className={`flex items-center h-full font-bold px-2 py-0.5 rounded-full uppercase tracking-tight transition-colors ${
+                              (strategy.protocolsCount ?? 0) > 0
+                                ? "bg-green-100 text-green-700 border border-green-200"
+                                : "bg-gray-100 text-gray-400 border border-gray-200"
+                            }`}>
+                            {strategy.protocolsCount ?? 0} In Use
                           </p>
                         </div>
                       </div>
@@ -927,14 +1265,14 @@ export default function TransactionsTable({}: TransactionsTableProps) {
                           setEditingGuardianId(strategy.id);
                           setNewGuardianModal(true);
                         }}
-                        className="w-full bg-linear-to-r from-orange-500 to-red-600 text-white py-2 rounded-3xl text-sm font-semibold hover:from-orange-600 hover:to-red-700 transition-all duration-200 hover:scale-[101%]  cursor-pointer shadow-sm">
+                        className="w-full bg-linear-to-r from-orange-500 to-red-600 text-white py-2 rounded-full text-sm font-semibold hover:from-orange-600 hover:to-red-700 transition-all duration-200 hover:scale-[101%]  cursor-pointer shadow-sm">
                         Edit Guardian
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
+                <div className="flex-1 h-full flex flex-col items-center justify-center text-gray-500">
                   <p>No guardians found for this wallet.</p>
                 </div>
               )}
@@ -1203,13 +1541,143 @@ export default function TransactionsTable({}: TransactionsTableProps) {
         <ProtectModal
           position={activePositionObj}
           strategies={strategies}
+          positionGuardians={positionGuardians}
           onClose={() => setShowProtectModal(false)}
-          onProtect={(mode) => {
-            handleProtectMode(activePositionObj.id, mode);
-            setShowProtectModal(false);
+          onProtect={(guardianId, guardianName, threshold, mode) => {
+            // Don't close here — handleProtectMode closes the modal after all operations complete
+            handleProtectMode(
+              guardianId,
+              guardianName,
+              threshold,
+              activePositionObj.id,
+              mode,
+            );
+          }}
+          onUnprotect={(guardianId, guardianName, threshold) => {
+            handleUnprotectMode(
+              guardianId,
+              guardianName,
+              threshold,
+              activePositionObj.id,
+            );
           }}
           isSubscribing={isSubscribing}
         />
+      )}
+
+      {showNotificationsModal && (
+        <NotificationsModal onClose={() => setShowNotificationsModal(false)} />
+      )}
+
+      {infoGuardian && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setInfoGuardian(null)}
+          />
+          <div className="bg-white rounded-[2.5rem] max-w-md w-full shadow-2xl relative z-50 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-300">
+            <div className="overflow-y-auto flex-1">
+              {/* Header with image */}
+              <div className="relative h-40 w-full overflow-hidden bg-linear-to-br from-orange-500 to-red-600">
+                <img
+                  src="/guardian_info.png"
+                  alt="Guardian"
+                  className="w-full h-full object-cover opacity-80 mix-blend-overlay scale-110 hover:scale-100 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
+                <button
+                  onClick={() => setInfoGuardian(null)}
+                  className="absolute top-6 right-6 p-2 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full text-white transition-all cursor-pointer">
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+                <div className="absolute bottom-6 left-8 right-8">
+                  {/* 
+       <span className="px-2.5 py-1 bg-white/20 backdrop-blur-md border border-white/30 text-white rounded-lg text-[10px] font-bold uppercase tracking-widest mb-2 inline-block">
+                    {infoGuardian.category || "Guardian Details"}
+                  </span>*/}
+                  <h3 className="text-2xl font-black text-white leading-tight">
+                    {infoGuardian.strategyType}
+                  </h3>
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="p-6 sm:px-8 sm:pb-6 space-y-6">
+                <div className="flex justify-evenly">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                      Execution Mode
+                    </p>
+                    <p className="text-sm font-bold text-gray-900 flex items-center justify-center">
+                      {infoGuardian.mode}
+                    </p>
+                  </div>
+                  <div className="space-y-1 text-center">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                      Risk Profile
+                    </p>
+                    <p
+                      className={`text-sm font-bold ${
+                        infoGuardian.thermometer === "Conservative"
+                          ? "text-emerald-600"
+                          : infoGuardian.thermometer === "Proactive"
+                            ? "text-orange-600"
+                            : "text-red-600"
+                      }`}>
+                      {infoGuardian.thermometer}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-gray-50 rounded-3xl border border-gray-100">
+                  <p className="text-sm leading-relaxed text-gray-600 italic">
+                    {infoGuardian.description ||
+                      (infoGuardian.strategyType.includes("Flashloan")
+                        ? "This guardian uses atomic flashloans to instantly rebalance your position without requiring external liquidity. Highly efficient for sudden market drops."
+                        : infoGuardian.strategyType.includes("Collateral")
+                          ? "Automatically adds collateral to your position from your available wallet balance when the Health Factor drops below your defined threshold."
+                          : "A specialized security layer that monitors your position's health in real-time, executing defense maneuvers to prevent liquidations.")}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 p-4 bg-emerald-50/50 rounded-3xl border border-emerald-100 text-emerald-700">
+                  <svg
+                    className="w-5 h-5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.040L3 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622l-.382-3.016z"
+                    />
+                  </svg>
+                  <span className="text-xs font-bold uppercase tracking-tight">
+                    Real-time protection active
+                  </span>
+                </div>
+
+                <button
+                  onClick={() => setInfoGuardian(null)}
+                  className="w-full py-4 bg-linear-to-r from-orange-500 to-red-600 text-white rounded-3xl font-bold shadow-lg hover:from-orange-600 hover:to-red-700 hover:scale-105 transition-all duration-300 cursor-pointer">
+                  Got it
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

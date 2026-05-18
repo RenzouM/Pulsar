@@ -9,17 +9,20 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.103.3",
+    "ioredis": "^5.10.1",
     "next": "^16.1.4",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "sileo": "^0.1.5",
     "thirdweb": "^5.115.2",
-    "viem": "^2.34.0",
+    "viem": "^2.47.12",
     "zustand": "^5.0.10"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/ioredis": "^4.28.10",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

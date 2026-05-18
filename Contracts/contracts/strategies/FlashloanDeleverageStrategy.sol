@@ -2,72 +2,35 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "../interfaces/AaveV3Interfaces.sol";
+
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPulsarStrategy} from "../interfaces/IPulsarStrategy.sol";
 
-// Interfaces mínimas de Aave V3
-interface IPool {
-    function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf) external returns (uint256);
-    function withdraw(address asset, uint256 amount, address to) external returns (uint256);
-}
-
-interface IFlashLoanSimpleReceiver {
-    function executeOperation(
-        address asset,
-        uint256 amount,
-        uint256 premium,
-        address initiator,
-        bytes calldata params
-    ) external returns (bool);
-}
-
-interface IPoolFlashLoan {
-    function flashLoanSimple(
-        address receiverAddress,
-        address asset,
-        uint256 amount,
-        bytes calldata params,
-        uint16 referralCode
-    ) external;
-}
-
-interface ISwapRouter {
-    function swapExactTokensForTokens(
-        uint256 amountIn,
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external returns (uint256[] memory amounts);
-}
-
-interface IERC20Minimal {
-    function transferFrom(address from, address to, uint256 amount) external returns (bool);
-}
-
+// Minimal Aave V3 interfaces
 /**
  * @title FlashloanDeleverageStrategy
  * @notice Strategy 2 — "Flashloan Deleverage" / "Autosave"
- *         Tipo: ESTÁTICA
+ *         Type: STATIC
  *
- *         Lógica (transacción atómica):
- *         1. Toma un Flashloan del activo de deuda (ej: 1,000 USDC).
- *         2. Repaga parte de la deuda del usuario → la deuda baja.
- *         3. El protocolo libera capacidad de retiro.
- *         4. Retira una porción de colateral (ej: ETH equivalente a ~1,005 USDC).
- *         5. Swapea el colateral retirado → activo de deuda (ETH → USDC).
- *         6. Repaga el Flashloan + fee.
+ *         Logic (atomic transaction):
+ *         1. Flashloan the debt asset (e.g., 1,000 USDC).
+ *         2. Repays part of the user's debt → debt decreases.
+ *         3. Protocol releases withdrawal capacity.
+ *         4. Withdraws a portion of collateral (e.g., ETH equivalent to ~1,005 USDC).
+ *         5. Swaps withdrawn collateral → debt asset (ETH → USDC).
+ *         6. Repays Flashloan + fee.
  *
- *         Resultado: HF sube. La posición se achica pero sobrevive.
- *         Costo: Solo gas + fee del flashloan (~0.05%). Sin capital externo.
+ *         Result: HF rises. Position shrinks but survives.
+ *         Cost: Only gas + flashloan fee (~0.05%). No external capital.
  *
  * @dev    Params (abi.encode):
- *         - address debtAsset:        Token de deuda (USDC).
- *         - address collateralAsset:  Token de colateral (WETH, WAVAX).
- *         - uint256 flashloanAmount:  Cantidad a pedir en flashloan.
- *         - uint256 collateralToWithdraw: Cantidad de colateral a retirar.
- *         - uint256 minAmountOut:     Slippage protection para el swap.
- *         - uint256 interestRateMode: 1 = stable, 2 = variable.
+ *         - address debtAsset:           Debt token (USDC).
+ *         - address collateralAsset:     Collateral token (WETH, WAVAX).
+ *         - uint256 flashloanAmount:     Amount to borrow via flashloan.
+ *         - uint256 collateralToWithdraw: Amount of collateral to withdraw.
+ *         - uint256 minAmountOut:        Slippage protection for the swap.
+ *         - uint256 interestRateMode:    1 = stable, 2 = variable.
  */
 contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     using SafeERC20 for IERC20;
@@ -77,7 +40,7 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
     ISwapRouter public immutable swapRouter;
     address public immutable guardian;
 
-    /// @dev Datos temporales durante la ejecución del flashloan.
+    /// @dev Temporary data during flashloan execution.
     struct FlashLoanData {
         address user;
         address debtAsset;
@@ -121,7 +84,7 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
             uint256 interestRateMode
         ) = abi.decode(params, (address, address, uint256, uint256, uint256, uint256));
 
-        // Codificar datos para el callback del flashloan
+        // Encode data for the flashloan callback
         bytes memory flashParams = abi.encode(
             FlashLoanData({
                 user: user,
@@ -133,7 +96,7 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
             })
         );
 
-        // Iniciar el flashloan — el callback executeOperation se ejecuta atómicamente
+        // Start the flashloan — the executeOperation callback runs atomically
         flashLoanPool.flashLoanSimple(
             address(this),   // receiver
             debtAsset,        // asset
@@ -146,9 +109,9 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
     }
 
     /**
-     * @notice Callback de Aave que se ejecuta durante el flashloan.
-     * @dev    Esta función es llamada por el Aave Pool después de recibir los fondos.
-     *         TODA LA LÓGICA se ejecuta dentro de esta función de forma atómica.
+     * @notice Aave callback executed during the flashloan.
+     * @dev    This function is called by the Aave Pool after receiving the funds.
+     *         ALL LOGIC runs inside this function atomically.
      */
     function executeOperation(
         address asset,
@@ -157,20 +120,20 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
         address initiator,
         bytes calldata params
     ) external returns (bool) {
-        // Seguridad: solo el Aave Pool puede llamar este callback
+        // Security: only the Aave Pool can call this callback
         if (msg.sender != address(aavePool)) revert OnlyAavePool();
         if (initiator != address(this)) revert FlashLoanFailed();
 
         FlashLoanData memory data = abi.decode(params, (FlashLoanData));
 
-        // 1. Repagar parte de la deuda del usuario con los fondos del flashloan
-        //    Esto libera capacidad de retiro (LTV mejora)
+        // 1. Repay part of the user's debt with the flashloan funds
+        //    This frees withdrawal capacity (LTV improves)
         IERC20(data.debtAsset).approve(address(aavePool), amount);
         aavePool.repay(data.debtAsset, amount, data.interestRateMode, data.user);
 
-        // 2. Retirar colateral usando el patrón aToken
-        //    El usuario transfiere sus aTokens a este contrato, que luego los quema
-        //    para obtener el token subyacente (requiere approve previo del usuario)
+        // 2. Withdraw collateral using the aToken pattern
+        //    The user transfers their aTokens to this contract, which then burns them
+        //    to obtain the underlying token (requires prior user approval)
         address aTokenCollateral = _getAToken(data.collateralAsset);
         IERC20Minimal(aTokenCollateral).transferFrom(
             data.user,
@@ -183,7 +146,7 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
             address(this)
         );
 
-        // 3. Swap: Colateral → Activo de deuda (ej: ETH → USDC)
+        // 3. Swap: Collateral → Debt asset (e.g., ETH → USDC)
         address[] memory path = new address[](2);
         path[0] = data.collateralAsset;
         path[1] = data.debtAsset;
@@ -198,14 +161,14 @@ contract FlashloanDeleverageStrategy is IPulsarStrategy, IFlashLoanSimpleReceive
             block.timestamp + 300
         );
 
-        // 4. Repagar flashloan + premium
+        // 4. Repay flashloan + premium
         uint256 totalOwed = amount + premium;
         IERC20(asset).approve(address(aavePool), totalOwed);
 
         return true;
     }
 
-    /// @dev Retorna la dirección del aToken correspondiente a un asset en Avalanche C-Chain.
+    /// @dev Returns the aToken address for a given asset on Avalanche C-Chain.
     function _getAToken(address asset) internal pure returns (address) {
         if (asset == 0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7) {
             return 0x6d80113e533a2C0fe82EaBD35f1875DcEA89Ea97; // aWAVAX

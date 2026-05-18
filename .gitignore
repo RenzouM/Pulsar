@@ -2,7 +2,10 @@
 /*
 !/Contracts/
 !/Frontend/
-!/.gitignore
+/Backend/
+# Ignore all markdown files in the project
+**/*.md
+# But keep the main README.md in the root tracked
 !/README.md
 
 # Explicitly ignore root docs requested
@@ -14,6 +17,7 @@
 /PULSAR_GTM_Strategyv3.md
 /StrategySummary.md
 /Hackathon_GTM_Vision.md
+/Documentation
 
 # Sensitive files and AI agent data
 **/.env*
@@ -28,6 +32,13 @@
 **/Frontend/.next/
 **/Frontend/dist/
 **/Frontend/build/
+**/Frontend/app/api/
+**/Frontend/app/services/
+**/Frontend/app/lib/
+**/Frontend/app/store/
+**/Frontend/public/
+
+
 
 # Hardhat / Foundry / Contracts
 **/Contracts/artifacts/

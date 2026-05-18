@@ -7,7 +7,7 @@ import "../contracts/strategies/MaverickChaserStrategy.sol";
 import "../contracts/mocks/MockSwapRouter.sol";
 import "../contracts/mocks/MockChainlinkAggregator.sol";
 
-// ─── Interfaces mínimas ─────────────────────────────────────────────────
+// ─── Minimal interfaces ─────────────────────────────────────────────────
 interface IWAVAX {
     function deposit() external payable;
     function approve(address, uint256) external returns (bool);
@@ -48,30 +48,30 @@ interface IChainlinkAggregator {
 
 /**
  * @title MaverickChaserTest
- * @notice Test de integración para Strategy 5 — Maverick Chaser (Momentum Switch).
+ * @notice Integration test for Strategy 5 — Maverick Chaser (Momentum Switch).
  *
- *         Flujo del test (fork de Avalanche mainnet):
- *           1. Crear posición: supply WAVAX, borrow USDC al 80%
- *           2. Simular caída del colateral WAVAX (-25%)
- *           3. Simular que existe un asset "momentum" (en el test lo simulamos
- *              con un segundo token → usamos USDC como destino para simplificar
- *              ya que el MockRouter soporta cualquier par)
- *           4. Ejecutar MaverickChaser vía PulsarGuardian
- *           5. Verificar que el HF mejora
+ *         Test flow (fork of Avalanche mainnet):
+ *           1. Create position: supply WAVAX, borrow USDC at 80%
+ *           2. Simulate WAVAX collateral drop (-25%)
+ *           3. Simulate a "momentum" asset exists (in the test we simulate
+ *              with a second token → we use USDC as destination to simplify
+ *              since MockRouter supports any pair)
+ *           4. Execute MaverickChaser via PulsarGuardian
+ *           5. Verify that the HF improves
  *
- *         La estrategia:
- *           - Pide flashloan del activo de deuda (USDC)
- *           - Repaga la deuda → desbloquea el colateral
- *           - Retira WAVAX colateral (el "asset falling")
- *           - Swapea WAVAX → MomentumAsset (Asset B)
- *           - Deposita Asset B como nuevo colateral
- *           - Paga el flashloan con lo que queda
+ *         The strategy:
+ *           - Flashloan the debt asset (USDC)
+ *           - Repay debt → unlocks collateral
+ *           - Withdraw WAVAX collateral (the "falling asset")
+ *           - Swap WAVAX → MomentumAsset (Asset B)
+ *           - Deposit Asset B as new collateral
+ *           - Pay flashloan with remaining
  *
- * @dev Requiere: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract MaverickChaserTest -vvv
+ * @dev Requires: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract MaverickChaserTest -vvv
  *
- *      Nota: En producción, el agente AI identificaría el "momento asset" mediante
- *      RSI y volumen. En este test usamos USDC como momentum asset para simplificar
- *      y aislar la lógica del contrato puro.
+ *      Note: In production, the AI agent would identify the "momentum asset" using
+ *      RSI and volume. In this test we use USDC as momentum asset to simplify
+ *      and isolate the pure contract logic.
  */
 contract MaverickChaserTest is Test {
     PulsarGuardian guardian;
@@ -99,8 +99,8 @@ contract MaverickChaserTest is Test {
 
         vm.deal(user, 200 ether);
 
-        // MockRouter: WAVAX(18) → USDC(6), tasa 10:1
-        // El router también actúa como "momentum asset" receiver en el test
+        // MockRouter: WAVAX(18) → USDC(6), rate 10:1
+        // The router also acts as "momentum asset" receiver in the test
         mockRouter = new MockSwapRouter(100000, 18, 6);
         deal(USDC, address(mockRouter), 100_000e6);
 
@@ -114,22 +114,22 @@ contract MaverickChaserTest is Test {
             address(guardian)
         );
 
-        // Permisos
+        // Permissions
         guardian.setAcceptedFeeToken(0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E, true);
         guardian.setStrategyWhitelist(address(maverickStrategy), true);
         guardian.setAgentAuthorization(agent, true);
-        
-        // Usuario activa guardian y pre-aprueba
+
+        // User activates guardian and pre-approves
         vm.startPrank(user);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
         IERC20Min(USDC).approve(address(guardian), type(uint256).max);
-        deal(USDC, user, 100e6); // fee del Guardian
+        deal(USDC, user, 100e6); // Guardian fee
         vm.stopPrank();
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────
 
-    /// @dev Crea posición apalancada: 100 WAVAX, pide USDC al 80%.
+    /// @dev Creates leveraged position: 100 WAVAX, borrow USDC at 80%.
     function _createLeveragedPosition() internal {
         vm.startPrank(user);
 
@@ -144,7 +144,7 @@ contract MaverickChaserTest is Test {
         vm.stopPrank();
     }
 
-    /// @dev Desploma el precio de AVAX -25% manipulando el oráculo.
+    /// @dev Drops AVAX price -25% by manipulating the oracle.
     function _dropPrice25pct() internal {
         address source = ORACLE.getSourceOfAsset(WAVAX);
         IChainlinkAggregator agg = IChainlinkAggregator(source);
@@ -161,47 +161,47 @@ contract MaverickChaserTest is Test {
     // ─── Tests ────────────────────────────────────────────────────────
 
     /**
-     * @notice Test principal: el guardián ejecuta el Maverick Chaser y mejora el HF.
+     * @notice Main test: the guardian executes the Maverick Chaser and improves the HF.
      *
-     *         Escenario:
-     *           - WAVAX (colateral) cae -25% → HF baja a zona peligrosa
-     *           - El agente detecta que USDC es "momentum" (stablecoin = safe haven)
-     *           - La estrategia: flashloan USDC → repaga deuda → retira WAVAX →
-     *             swapea WAVAX→USDC → deposita USDC como nuevo colateral → paga FL
+     *         Scenario:
+     *           - WAVAX (collateral) drops -25% → HF drops to dangerous zone
+     *           - Agent detects USDC is "momentum" (stablecoin = safe haven)
+     *           - The strategy: flashloan USDC → repay debt → withdraw WAVAX →
+     *             swap WAVAX→USDC → deposit USDC as new collateral → pay FL
      *
-     *         Resultado: El colateral ya no cae porque es USDC. HF se estabiliza.
+     *         Result: Collateral no longer drops because it's USDC. HF stabilizes.
      */
     function test_MaverickChaserAuto() public {
         _createLeveragedPosition();
         _dropPrice25pct();
 
         (, , , , , uint256 hfBefore) = POOL.getUserAccountData(user);
-        assertLt(hfBefore, 1.2e18, "HF deberia ser bajo tras la caida");
+        assertLt(hfBefore, 1.2e18, "HF should be low after the drop");
 
-        // Swapear 55 WAVAX (failing) → USDC (momentum asset, stable = safe)
-        // Con tasa 10:1 → 550 USDC, pero el flashloan+premium es 500.25 USDC
-        // → 49.75 USDC quedan depositados como nuevo colateral
+        // Swap 55 WAVAX (failing) → USDC (momentum asset, stable = safe)
+        // With rate 10:1 → 550 USDC, but flashloan+premium is 500.25 USDC
+        // → 49.75 USDC remain deposited as new collateral
         uint256 collateralToSwap = 55 ether;   // 55 WAVAX
-        uint256 flashloanAmount  = 500e6;       // 500 USDC para desbloquear
-        uint256 minMomentumOut   = 450e6;       // mínimo USDC esperado del swap
+        uint256 flashloanAmount  = 500e6;       // 500 USDC to unlock
+        uint256 minMomentumOut   = 450e6;       // minimum USDC expected from swap
         uint256 interestRateMode = 2;
 
         bytes memory params = abi.encode(
-            USDC,           // debtAsset (para flashloan)
-            WAVAX,          // failingAsset (el que está cayendo)
-            USDC,           // momentumAsset (hacia donde migramos — USDC en este test)
+            USDC,           // debtAsset (for flashloan)
+            WAVAX,          // failingAsset (the one that's dropping)
+            USDC,           // momentumAsset (where we migrate to — USDC in this test)
             flashloanAmount,
             collateralToSwap,
             minMomentumOut,
             interestRateMode
         );
 
-        // Usuario aprueba que la estrategia mueva sus aWAVAX
+        // User approves that strategy moves their aWAVAX
         vm.startPrank(user);
         IERC20Min(AWAVAX).approve(address(maverickStrategy), type(uint256).max);
         vm.stopPrank();
 
-        // Agente dispara
+        // Agent triggers
         vm.prank(agent);
         guardian.executeStrategyAuto(
             address(maverickStrategy),
@@ -212,12 +212,12 @@ contract MaverickChaserTest is Test {
 
         (, , , , , uint256 hfAfter) = POOL.getUserAccountData(user);
 
-        assertGt(hfAfter, hfBefore, "HF debe mejorar tras el Maverick Chaser");
-        assertGt(hfAfter, 1e18,     "HF debe quedar sobre 1.0");
+        assertGt(hfAfter, hfBefore, "HF should improve after Maverick Chaser");
+        assertGt(hfAfter, 1e18,     "HF should be above 1.0");
     }
 
     /**
-     * @notice Test de metadata: nombre y strategyId correctos.
+     * @notice Metadata test: correct name and strategyId.
      */
     function test_StrategyMetadata() public view {
         assertEq(maverickStrategy.strategyId(), 5);
@@ -228,7 +228,7 @@ contract MaverickChaserTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: solo el Guardian puede ejecutar la estrategia.
+     * @notice Security test: only the Guardian can execute the strategy.
      */
     function test_OnlyGuardianCanExecute() public {
         bytes memory params = abi.encode(
@@ -241,7 +241,7 @@ contract MaverickChaserTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: el callback solo acepta al Aave Pool.
+     * @notice Security test: callback only accepts Aave Pool.
      */
     function test_OnlyAavePoolCanCallback() public {
         bytes memory emptyParams = abi.encode(

@@ -17,8 +17,8 @@ export default function VaultTabs() {
 
   const tabs: { id: TabId; label: string; icon: React.JSX.Element }[] = [
     { id: "positions", label: "Positions", icon: <></> },
-    { id: "guardians", label: "Guardians", icon: <></> },
-    { id: "bridge", label: "Bridge", icon: <></> },
+    { id: "guardians", label: "Hub", icon: <></> },
+    // { id: "bridge", label: "Bridge", icon: <></> },
   ];
 
   const chains = [
@@ -46,13 +46,13 @@ export default function VaultTabs() {
   };
 
   return (
-    <div className="flex justify-between items-center bg-gray-100 p-1 rounded-3xl relative z-20 h-[58px]">
+    <div className="flex justify-between border border-white/50 items-center bg-gray-100 p-1 rounded-full relative h-[58px]">
       <div className="flex space-x-1">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => onTabChange(tab.id)}
-            className={`px-6 py-3 rounded-3xl cursor-pointer font-semibold transition-all duration-200 flex items-center ${
+            className={`px-6 py-3 rounded-full cursor-pointer font-semibold transition-all duration-200 flex items-center ${
               activeTab === tab.id
                 ? `bg-white text-${
                     tab.id === "positions"
@@ -63,7 +63,7 @@ export default function VaultTabs() {
                   }-600 shadow-sm`
                 : "text-gray-600 hover:text-gray-800 hover:bg-gray-50"
             }`}>
-            <span className="ml-1">{tab.label}</span>
+            <span>{tab.label}</span>
           </button>
         ))}
       </div>
@@ -72,7 +72,7 @@ export default function VaultTabs() {
         <div className="relative">
           <button
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-            className={`flex items-center gap-2 bg-white border border-gray-200 rounded-full p-3 shadow-xs transition-all duration-200 justify-center hover:bg-gray-50 cursor-pointer`}>
+            className={`hidden sm:flex items-center text-md gap-2 bg-white border border-gray-200 rounded-full p-3 shadow-xs transition-all duration-200 justify-center hover:bg-gray-50 cursor-pointer`}>
             <div className="flex items-center justify-center gap-2">
               {renderChainIcon(currentChainObj)}
               <span className="text-gray-700 hidden sm:block">

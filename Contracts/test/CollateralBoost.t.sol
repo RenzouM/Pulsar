@@ -7,7 +7,7 @@ import "../contracts/strategies/CollateralBoostStrategy.sol";
 import "../contracts/mocks/MockSwapRouter.sol";
 import "../contracts/mocks/MockChainlinkAggregator.sol";
 
-// ─── Interfaces mínimas ─────────────────────────────────────────────────
+// ─── Minimal interfaces ─────────────────────────────────────────────────
 interface IWAVAX {
     function deposit() external payable;
     function approve(address, uint256) external returns (bool);
@@ -47,30 +47,30 @@ interface IChainlinkAggregator {
 
 /**
  * @title CollateralBoostTest
- * @notice Test de integración para Strategy 1 — Collateral Boost (Mean Reversion).
+ * @notice Integration test for Strategy 1 — Collateral Boost (Mean Reversion).
  *
- *         Esta es la estrategia defensiva más sencilla y al mismo tiempo la más
- *         "democrática": funciona con capital PROPIO del usuario (no necesita flashloan).
+ *         This is the simplest defensive strategy and at the same time the most
+ *         "democratic": works with user's OWN capital (no flashloan needed).
  *
- *         Flujo del test (fork de Avalanche mainnet):
- *           1. Crear posición apalancada: supply WAVAX, borrow USDC al 90%
- *           2. Simular una caída de precio: AVAX -20% (HF cae a zona peligrosa)
- *           3. El usuario ya tiene USDC extras en su wallet (su "reserva de emergencia")
- *           4. Ejecutar Collateral Boost vía PulsarGuardian (modo AUTO)
- *           5. Verificar que el HF mejora significativamente
+ *         Test flow (fork of Avalanche mainnet):
+ *           1. Create leveraged position: supply WAVAX, borrow USDC at 90%
+ *           2. Simulate price drop: AVAX -20% (HF drops to dangerous zone)
+ *           3. User already has extra USDC in their wallet (their "emergency reserve")
+ *           4. Execute Collateral Boost via PulsarGuardian (AUTO mode)
+ *           5. Verify that HF improves significantly
  *
- *         La estrategia (sin flashloan):
- *           - Toma USDC de la wallet del usuario (capital propio)
- *           - Swapea USDC → WAVAX a precio de mercado (vía MockRouter)
- *           - Deposita el WAVAX comprado como colateral adicional en Aave
- *           - HF sube porque hay más colateral respaldando la misma deuda
+ *         The strategy (no flashloan):
+ *           - Takes USDC from user's wallet (own capital)
+ *           - Swaps USDC → WAVAX at market price (via MockRouter)
+ *           - Deposits bought WAVAX as additional collateral in Aave
+ *           - HF rises because there is more collateral backing the same debt
  *
- *         Ventaja vs flashloan strategies:
- *           - Más simple: no genera deuda temporal ni fee de flashloan (~0.05%)
- *           - Semántica clara: "comprar la caída" ("buy the dip")
- *           - Útil cuando el usuario cree que el activo se recuperará
+ *         Advantage vs flashloan strategies:
+ *           - Simpler: doesn't generate temporary debt or flashloan fee (~0.05%)
+ *           - Clear semantics: "buy the dip"
+ *           - Useful when user believes the asset will recover
  *
- * @dev Requiere: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract CollateralBoostTest -vvv
+ * @dev Requires: forge test --fork-url https://api.avax.network/ext/bc/C/rpc --match-contract CollateralBoostTest -vvv
  */
 contract CollateralBoostTest is Test {
 
@@ -97,13 +97,13 @@ contract CollateralBoostTest is Test {
 
         vm.deal(user, 200 ether);
 
-        // MockRouter: USDC(6) → WAVAX(18), tasa inversa a la del Shield
-        // 1 USDC → 0.1 WAVAX (si AVAX ≈ $10), rate = 1000 / 10000 = 0.1
-        // amountOut = amountIn * rate / 10000, con ajuste de decimales:
-        //   inputDecimals=6, outputDecimals=18 → el router ajusta automáticamente
-        // rate = 1000 → por cada 1 USDC (1e6) → 0.1 WAVAX (1e17)
+        // MockRouter: USDC(6) → WAVAX(18), inverse rate to Shield
+        // 1 USDC → 0.1 WAVAX (if AVAX ≈ $10), rate = 1000 / 10000 = 0.1
+        // amountOut = amountIn * rate / 10000, with decimal adjustment:
+        //   inputDecimals=6, outputDecimals=18 → router adjusts automatically
+        // rate = 1000 → for each 1 USDC (1e6) → 0.1 WAVAX (1e17)
         mockRouter = new MockSwapRouter(1000, 6, 18);
-        // Fondear el router con WAVAX para que pueda entregar colateral
+        // Fund router with WAVAX so it can deliver collateral
         deal(WAVAX, address(mockRouter), 10_000 ether);
 
         // Deploy Guardian
@@ -113,15 +113,15 @@ contract CollateralBoostTest is Test {
         boostStrategy = new CollateralBoostStrategy(
             address(POOL),
             address(mockRouter),
-            address(guardian)
+            address(guardian), address(0)
         );
 
-        // Permisos
+        // Permissions
         guardian.setAcceptedFeeToken(0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E, true);
         guardian.setStrategyWhitelist(address(boostStrategy), true);
         guardian.setAgentAuthorization(agent, true);
         
-        // Usuario activa guardian en modo AUTO
+        // User activates guardian in AUTO mode
         vm.startPrank(user);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
         vm.stopPrank();
@@ -129,7 +129,7 @@ contract CollateralBoostTest is Test {
 
     // ─── Helpers ──────────────────────────────────────────────────────────
 
-    /// @dev Crea posición apalancada: 100 WAVAX colateral, USDC al 90%.
+    /// @dev Creates leveraged position: 100 WAVAX collateral, USDC at 90%.
     function _createLeveragedPosition() internal {
         vm.startPrank(user);
 
@@ -144,7 +144,7 @@ contract CollateralBoostTest is Test {
         vm.stopPrank();
     }
 
-    /// @dev Desploma el precio de AVAX -20% manipulando el oráculo de Chainlink.
+    /// @dev Drops AVAX price -20% by manipulating the Chainlink oracle.
     function _dropPrice20pct() internal {
         address source = ORACLE.getSourceOfAsset(WAVAX);
         IChainlinkAggregator agg = IChainlinkAggregator(source);
@@ -161,42 +161,42 @@ contract CollateralBoostTest is Test {
     // ─── Tests ────────────────────────────────────────────────────────────
 
     /**
-     * @notice Test principal: el Collateral Boost mejora el HF inyectando USDC propios.
+     * @notice Main test: the Collateral Boost improves the HF by injecting its own USDC.
      *
-     *         Antes: HF ~1.08 tras caída del 20%
-     *         Después: HF > 1.15 con colateral extra
+     *         Before: HF ~1.08 after 20% drop
+     *         After: HF > 1.15 with extra collateral
      *
-     *         El usuario tiene 500 USDC en su wallet.
-     *         Inyecta 400 USDC → compra WAVAX → deposita en Aave.
-     *         El 0.5% de 400 USDC = 2 USDC queda en el treasury como fee de Guardian.
+     *         User has 500 USDC in their wallet.
+     *         Injects 400 USDC → buys WAVAX → deposits in Aave.
+     *         The 0.5% of 400 USDC = 2 USDC stays in treasury as Guardian fee.
      */
     function test_CollateralBoostAuto() public {
         _createLeveragedPosition();
         _dropPrice20pct();
 
         (, , , , , uint256 hfBefore) = POOL.getUserAccountData(user);
-        assertLt(hfBefore, 1.15e18, "HF deberia ser bajo tras la caida");
+        assertLt(hfBefore, 1.15e18, "HF should be low after the drop");
 
-        // El usuario tiene USDC "de reserva" en su wallet (aparte de lo que pidió prestado)
-        uint256 boostAmount = 400e6; // 400 USDC a inyectar como colateral extra
-        deal(USDC, user, boostAmount + 10e6); // +10 USDC buffer para el fee del Guardian
+        // User has "reserve" USDC in their wallet (besides what they borrowed)
+        uint256 boostAmount = 400e6; // 400 USDC to inject as extra collateral
+        deal(USDC, user, boostAmount + 10e6); // +10 USDC buffer for Guardian fee
 
         bytes memory params = abi.encode(
             USDC,       // stablecoin
-            WAVAX,      // collateralAsset (lo que compramos con la stable)
+            WAVAX,      // collateralAsset (what we buy with the stable)
             boostAmount,
-            1e14        // minAmountOut: mínimo de WAVAX esperado (con slippage)
+            1e14        // minAmountOut: minimum WAVAX expected (with slippage)
         );
 
-        // Usuario aprueba:
-        //   a) que la estrategia tome su USDC para el swap
-        //   b) que el guardian descuente el fee de su wallet
+        // User approves:
+        //   a) that strategy takes their USDC for the swap
+        //   b) that guardian deducts the fee from their wallet
         vm.startPrank(user);
         IERC20Min(USDC).approve(address(boostStrategy), boostAmount);
         IERC20Min(USDC).approve(address(guardian), type(uint256).max);
         vm.stopPrank();
 
-        // Agente dispara la estrategia
+        // Agent triggers the strategy
         vm.prank(agent);
         guardian.executeStrategyAuto(
             address(boostStrategy),
@@ -207,13 +207,13 @@ contract CollateralBoostTest is Test {
 
         (, , , , , uint256 hfAfter) = POOL.getUserAccountData(user);
 
-        assertGt(hfAfter, hfBefore, "HF debe mejorar tras el Collateral Boost");
-        assertGt(hfAfter, 1e18,     "HF debe estar sobre 1.0 (posicion viva)");
+        assertGt(hfAfter, hfBefore, "HF must improve after the Collateral Boost");
+        assertGt(hfAfter, 1e18,     "HF must be over 1.0 (live position)");
     }
 
     /**
-     * @notice El fee del Guardian se cobra correctamente desde la wallet del usuario.
-     *         fee = 0.5% de boostAmount = 0.5% de 400 USDC = 2 USDC
+     * @notice The Guardian fee is correctly collected from the user wallet.
+     *         fee = 0.5% of boostAmount = 0.5% of 400 USDC = 2 USDC
      */
     function test_GuardianFeeCollected() public {
         _createLeveragedPosition();
@@ -237,13 +237,13 @@ contract CollateralBoostTest is Test {
         uint256 treasuryAfter = IERC20Min(USDC).balanceOf(treasury);
         uint256 expectedFee = (boostAmount * 50) / 10_000; // 0.5%
 
-        assertEq(treasuryAfter - treasuryBefore, expectedFee, "Fee del treasury incorrecto");
+        assertEq(treasuryAfter - treasuryBefore, expectedFee, "Incorrect treasury fee");
     }
 
     /**
-     * @notice El contrato no retiene activos después de ejecutarse.
-     *         Todo el WAVAX comprado va a Aave como colateral del usuario.
-     *         El contrato de estrategia debe quedar con balance 0.
+     * @notice The contract does not retain assets after execution.
+     *         All bought WAVAX goes to Aave as user's collateral.
+     *         Strategy contract must end with 0 balance.
      */
     function test_StrategyLeavesNoResidue() public {
         _createLeveragedPosition();
@@ -262,13 +262,13 @@ contract CollateralBoostTest is Test {
         vm.prank(agent);
         guardian.executeStrategyAuto(address(boostStrategy), user, USDC, params);
 
-        // El contrato de estrategia debe quedar limpio (sin fondos atrapados)
-        assertEq(IERC20Min(USDC).balanceOf(address(boostStrategy)),  0, "USDC quedaron en el contrato");
-        assertEq(IERC20Min(WAVAX).balanceOf(address(boostStrategy)), 0, "WAVAX quedaron en el contrato");
+        // Strategy contract should be clean (no funds trapped)
+        assertEq(IERC20Min(USDC).balanceOf(address(boostStrategy)),  0, "USDC remained in the contract");
+        assertEq(IERC20Min(WAVAX).balanceOf(address(boostStrategy)), 0, "WAVAX remained in the contract");
     }
 
     /**
-     * @notice Test de metadata: nombre y strategyId correctos.
+     * @notice Metadata test: correct name and strategyId.
      */
     function test_StrategyMetadata() public view {
         assertEq(boostStrategy.strategyId(), 1);
@@ -279,7 +279,7 @@ contract CollateralBoostTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: solo el Guardian puede llamar execute().
+     * @notice Security test: only the Guardian can call execute().
      */
     function test_OnlyGuardianCanExecute() public {
         bytes memory params = abi.encode(USDC, WAVAX, uint256(100e6), uint256(1e14));
@@ -289,7 +289,7 @@ contract CollateralBoostTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: estrategia no whitelisted es rechazada por el Guardian.
+     * @notice Security test: non-whitelisted strategy is rejected by the Guardian.
      */
     function test_RevertIfStrategyNotWhitelisted() public {
         vm.prank(user);
@@ -298,7 +298,7 @@ contract CollateralBoostTest is Test {
         CollateralBoostStrategy unlisted = new CollateralBoostStrategy(
             address(POOL),
             address(mockRouter),
-            address(guardian)
+            address(guardian), address(0)
         );
 
         bytes memory params = abi.encode(USDC, WAVAX, uint256(100e6), uint256(1e14));
@@ -308,15 +308,56 @@ contract CollateralBoostTest is Test {
     }
 
     /**
-     * @notice Test de seguridad: un no-agente no puede ejecutar en modo auto.
+     * @notice Security test: a non-agent cannot execute in auto mode.
      */
     function test_RevertIfNotAgent() public {
         _createLeveragedPosition();
         deal(USDC, user, 500e6);
 
         bytes memory params = abi.encode(USDC, WAVAX, uint256(400e6), uint256(1e14));
-        vm.prank(user); // usuario, no agente
+        vm.prank(user); // user, not agent
         vm.expectRevert(PulsarGuardian.NotAuthorizedAgent.selector);
         guardian.executeStrategyAuto(address(boostStrategy), user, USDC, params);
+    }
+
+    /**
+     * @notice Security test: reverts if the user is already in isolation mode and
+     *         the strategy tries to add more collateral that Aave would block.
+     */
+    function test_RevertWhenUserInIsolationMode() public {
+        _createLeveragedPosition();
+        deal(USDC, user, 500e6);
+        
+        // MockDataProvider
+        address mockDP = makeAddr("dataProvider");
+        vm.mockCall(
+            mockDP,
+            abi.encodeWithSignature("getDebtCeiling(address)", WAVAX),
+            abi.encode(uint256(1000 * 1e2)) // >0 (is asset in isolation mode)
+        );
+        vm.mockCall(
+            mockDP,
+            abi.encodeWithSignature("getUserReserveData(address,address)", WAVAX, user),
+            abi.encode(100 ether, 0, 0, 0, 0, 0, 0, 0, true) // balance >0 and used as collateral
+        );
+
+        CollateralBoostStrategy isolatedStrategy = new CollateralBoostStrategy(
+            address(POOL),
+            address(mockRouter),
+            address(guardian),
+            mockDP
+        );
+
+        guardian.setStrategyWhitelist(address(isolatedStrategy), true);
+
+        bytes memory params = abi.encode(USDC, WAVAX, uint256(400e6), uint256(1e14));
+        
+        vm.startPrank(user);
+        IERC20Min(USDC).approve(address(isolatedStrategy), 400e6);
+        vm.stopPrank();
+
+        vm.prank(agent);
+        vm.expectRevert(CollateralBoostStrategy.UserInIsolationMode.selector);
+        guardian.executeStrategyAuto(address(isolatedStrategy), user, USDC, params);
     }
 }

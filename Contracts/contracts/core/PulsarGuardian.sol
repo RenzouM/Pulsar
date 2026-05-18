@@ -46,11 +46,11 @@ contract PulsarGuardian is Ownable, ReentrancyGuard, Pausable {
     //                              ENUMS
     // =========================================================================
 
-    /// @notice Modo de operación del Guardian para cada usuario.
+    /// @notice Operating mode of the Guardian for each user.
     enum GuardianMode {
-        NONE,       // No activado
-        MANUAL,     // El usuario ejecuta manualmente (fee flat $0.25)
-        AUTOMATIC   // El agente AI ejecuta (fee 0.5%)
+        NONE,       // Not activated
+        MANUAL,     // User executes manually (free on-chain, user pays $5/mo off-chain via Kite AI x402)
+        AUTOMATIC   // AI agent executes (0.5% fee on-chain from rescued funds, free subscription off-chain)
     }
 
     // =========================================================================
@@ -224,7 +224,8 @@ contract PulsarGuardian is Ownable, ReentrancyGuard, Pausable {
         if (amountProcessed == 0) revert ZeroAmount();
 
         // --- Collect success fee: 0.5% of processed position ---
-        uint256 fee = (amountProcessed * AUTO_FEE_BPS) / BPS_DENOMINATOR;
+        uint256 feeBps = AUTO_FEE_BPS; // GAS: avoid SLOAD in computation
+        uint256 fee = (amountProcessed * feeBps) / BPS_DENOMINATOR;
 
         if (fee > 0 && feeToken != address(0)) {
             IERC20(feeToken).safeTransferFrom(user, treasury, fee);

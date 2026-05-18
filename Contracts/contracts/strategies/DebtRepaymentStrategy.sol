@@ -2,50 +2,37 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "../interfaces/AaveV3Interfaces.sol";
+
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPulsarStrategy} from "../interfaces/IPulsarStrategy.sol";
 
-// Interfaces mínimas de Aave V3
-interface IPool {
-    function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf) external returns (uint256);
-    function withdraw(address asset, uint256 amount, address to) external returns (uint256);
-}
-
-interface ISwapRouter {
-    function swapExactTokensForTokens(
-        uint256 amountIn,
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external returns (uint256[] memory amounts);
-}
-
+// Minimal Aave V3 interfaces
 /**
  * @title DebtRepaymentStrategy
- * @notice Strategy 4 — "Debt Repayment" / "Profit Taker"
- *         Tipo: DINÁMICA (requiere agente AI)
+ * @notice Strategy 4: Debt Repayment (Profit Taker)
  *
- *         Lógica:
- *         El agente AI detecta que un colateral secundario subió significativamente.
- *         En vez de esperar una crisis, toma ganancias proactivamente y las usa para
- *         reducir la deuda, mejorando el HF de forma preventiva.
+ *         Executed when an asset acting as collateral appreciates significantly.
+ *         Instead of waiting for other assets to drop, the Guardian takes
+ *         profits from the appreciated collateral to repay the user's debt.
+ *         This proactively improves the Health Factor without deploying fresh capital.
  *
- *         Ejecución:
- *         1. Retira el colateral que se apreció (o una porción).
- *         2. Swap: Colateral apreciado → Activo de deuda (ej: token → USDC).
- *         3. Repaga parte de la deuda con los fondos del swap.
+ *         Flow:
+ *         1. Pulls appreciated aTokens from the user's wallet (requires prior approval).
+ *         2. Withdraws the underlying asset from Aave on behalf of the user.
+ *         3. Swaps the appreciated asset for the debt asset via DEX (Mock Router).
+ *         4. Repays the user's debt on Aave.
  *
- *         Resultado:
- *         - Realiza ganancias y reduce riesgo global.
- *         - HF mejora (menos deuda).
- *         - No requiere flashloan ni capital externo.
+ *         Result:
+ *         - Realizes profits and reduces overall risk.
+ *         - Improves Health Factor (less debt).
+ *         - Does not require flashloan or external capital.
  *
  * @dev    Params (abi.encode):
- *         - address profitAsset:     Colateral que se apreció (token a retirar).
- *         - address debtAsset:       Token de deuda (USDC, USDT).
- *         - uint256 amountToTake:    Cantidad de colateral a retirar (profit-taking).
- *         - uint256 minDebtReceived: Slippage protection para el swap.
+ *         - address profitAsset:     Collateral that appreciated (token to withdraw).
+ *         - address debtAsset:       Debt token (e.g., USDC, USDT).
+ *         - uint256 amountToTake:    Amount of collateral to withdraw (profit-taking).
+ *         - uint256 minDebtReceived: Slippage protection for the swap.
  *         - uint256 interestRateMode: 1 = stable, 2 = variable.
  */
 contract DebtRepaymentStrategy is IPulsarStrategy {
@@ -55,13 +42,14 @@ contract DebtRepaymentStrategy is IPulsarStrategy {
     ISwapRouter public immutable swapRouter;
     address public immutable guardian;
 
-    /// @dev Struct para evitar "stack too deep".
+    /// @dev Struct to avoid "stack too deep" errors.
     struct RepaymentParams {
-        address profitAsset;
-        address debtAsset;
-        uint256 amountToTake;
-        uint256 minDebtReceived;
-        uint256 interestRateMode;
+        address profitAsset;       // Asset to withdraw
+        address profitAToken;      // Corresponding aToken
+        address debtAsset;         // Asset to repay
+        uint256 amountToTake;      // Amount of collateral to liquidate
+        uint256 minDebtReceived;   // Slippage protection for swap
+        uint256 interestRateMode;  // 1 = Stable, 2 = Variable
     }
 
     error OnlyGuardian();
@@ -82,14 +70,17 @@ contract DebtRepaymentStrategy is IPulsarStrategy {
         address user,
         bytes calldata params
     ) external onlyGuardian returns (uint256 amountProcessed) {
+        // PRE-FLIGHT (No validation needed here since we are withdrawing collateral, not supplying)
         RepaymentParams memory p = abi.decode(params, (RepaymentParams));
 
-        // 1. Retirar el colateral que se apreció
-        //    NOTA: El usuario debe haber dado credit delegation a este contrato
-        //    para que pueda retirar de su posición en Aave.
+        // 1. Withdraw the appreciated collateral
+        //    The user must have approved the transfer of their aTokens (profitAToken)
+        //    so that the contract can withdraw them.
+        //    If an asset is in isolation mode, withdrawing doesn't revert.
+        IERC20(p.profitAToken).safeTransferFrom(user, address(this), p.amountToTake);
         uint256 withdrawn = aavePool.withdraw(p.profitAsset, p.amountToTake, address(this));
 
-        // 2. Swap: Profit Asset → Debt Asset (ej: token apreciado → USDC)
+        // 2. Swap: Profit Asset → Debt Asset (e.g., appreciated token → USDC)
         address[] memory path = new address[](2);
         path[0] = p.profitAsset;
         path[1] = p.debtAsset;
@@ -106,11 +97,11 @@ contract DebtRepaymentStrategy is IPulsarStrategy {
 
         uint256 debtTokenReceived = amounts[amounts.length - 1];
 
-        // 3. Repagar parte de la deuda del usuario
+        // 3. Repay part of the user's debt
         IERC20(p.debtAsset).approve(address(aavePool), debtTokenReceived);
         aavePool.repay(p.debtAsset, debtTokenReceived, p.interestRateMode, user);
 
-        // 4. Aprobar fee para que el Guardian pueda cobrarlo
+        // 4. Approve fee so the Guardian can charge it
         IERC20(p.debtAsset).approve(guardian, debtTokenReceived);
 
         return debtTokenReceived;

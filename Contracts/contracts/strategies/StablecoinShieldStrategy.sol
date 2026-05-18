@@ -2,66 +2,33 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "../interfaces/AaveV3Interfaces.sol";
+
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {IPulsarStrategy} from "../interfaces/IPulsarStrategy.sol";
 
-// Interfaces mínimas de Aave V3
-interface IPool {
-    function supply(address asset, uint256 amount, address onBehalfOf, uint16 referralCode) external;
-    function withdraw(address asset, uint256 amount, address to) external returns (uint256);
-}
-
-interface IFlashLoanSimpleReceiver {
-    function executeOperation(
-        address asset,
-        uint256 amount,
-        uint256 premium,
-        address initiator,
-        bytes calldata params
-    ) external returns (bool);
-}
-
-interface IPoolFlashLoan {
-    function flashLoanSimple(
-        address receiverAddress,
-        address asset,
-        uint256 amount,
-        bytes calldata params,
-        uint16 referralCode
-    ) external;
-}
-
-interface ISwapRouter {
-    function swapExactTokensForTokens(
-        uint256 amountIn,
-        uint256 amountOutMin,
-        address[] calldata path,
-        address to,
-        uint256 deadline
-    ) external returns (uint256[] memory amounts);
-}
-
+// Minimal Aave V3 interfaces
 /**
  * @title StablecoinShieldStrategy
  * @notice Strategy 3 — "Stablecoin Shield" / "Panic Button"
- *         Tipo: ESTÁTICA
+ *         Type: STATIC
  *
- *         Lógica (transacción atómica):
- *         1. Flashloan para cubrir la operación.
- *         2. Retira colateral volátil del usuario (ej: WBTC, ETH).
- *         3. Swapea: Activo volátil → Stablecoin (WBTC → USDC).
- *         4. Deposita la stablecoin como nuevo colateral.
- *         5. Repaga el flashloan con los fondos sobrantes.
+ *         Logic (atomic transaction):
+ *         1. Flashloan to cover the operation.
+ *         2. Withdraw volatile collateral from user (e.g., WBTC, ETH).
+ *         3. Swap: Volatile asset → Stablecoin (WBTC → USDC).
+ *         4. Deposit stablecoin as new collateral.
+ *         5. Repay flashloan with remaining funds.
  *
- *         Resultado: HF se vuelve muy seguro porque el colateral ahora es estable.
- *                    El valor del portfolio se "congela" (stop-loss efectivo).
+ *         Result: HF becomes very safe because the collateral is now stable.
+ *                 Portfolio value is "frozen" (effective stop-loss).
  *
  * @dev    Params (abi.encode):
- *         - address volatileAsset:   Token volátil a retirar (WETH, WAVAX, WBTC).
- *         - address stablecoin:      Token estable destino (USDC, USDT).
- *         - uint256 volatileAmount:  Cantidad de colateral volátil a convertir.
- *         - uint256 flashLoanAmount: Cantidad de stablecoin a pedir en flashloan para mantener el HF.
- *         - uint256 minStableOut:    Slippage protection para el swap.
+ *         - address volatileAsset:    Volatile token to withdraw (WETH, WAVAX, WBTC).
+ *         - address stablecoin:      Destination stable token (USDC, USDT).
+ *         - uint256 volatileAmount:  Amount of volatile collateral to convert.
+ *         - uint256 flashLoanAmount: Amount of stablecoin to flashloan to maintain HF.
+ *         - uint256 minStableOut:    Slippage protection for the swap.
  */
 contract StablecoinShieldStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     using SafeERC20 for IERC20;
@@ -122,7 +89,7 @@ contract StablecoinShieldStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
             })
         );
 
-        // Pedimos flashloan en la stablecoin
+        // Request flashloan in stablecoin
         flashLoanPool.flashLoanSimple(
             address(this),
             stablecoin,
@@ -135,8 +102,8 @@ contract StablecoinShieldStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
     }
 
     /**
-     * @notice Callback del flashloan.
-     * @dev    Ejecuta la lógica de shield de forma atómica.
+     * @notice Flashloan callback.
+     * @dev    Executes the shield logic atomically.
      */
     function executeOperation(
         address asset,
@@ -150,30 +117,30 @@ contract StablecoinShieldStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
 
         ShieldData memory data = abi.decode(params, (ShieldData));
 
-        // 1. Suministrar el flashloan como colateral para poder retirar el activo volátil 
-        //    (si el HF es muy bajo, no podríamos retirar sin depositar antes)
+        // 1. Supply flashloan as collateral to be able to withdraw volatile asset
+        //    (if HF is too low, we couldn't withdraw without depositing first)
         IERC20(data.stablecoin).approve(address(aavePool), amount);
         aavePool.supply(data.stablecoin, amount, data.user, 0);
 
-        // 2. Retirar colateral volátil del usuario
-        //    NOTA: El usuario debe haber dado credit delegation a este contrato 
-        //    y aprobado el retiro, aunque en Aave V3 los retiros a favor de terceros
-        //    ahora requieren aprobación por parte del aToken o similar 
-        //    (En Aave V3, si uno llama withdraw en vez del user, necesita que user haya dado `approve` en el aToken hacia este contrato).
-        
-        // Asumiendo que tenemos aprobación para gastar aToken:
-        // Hacemos que el usuario nos mande el aToken o retiramos en su nombre si podemos:
+        // 2. Withdraw volatile collateral from user
+        //    NOTE: User must have given credit delegation to this contract
+        //    and approved the withdrawal, though in Aave V3 withdrawals to third parties
+        //    now require approval from the aToken or similar
+        //    (In Aave V3, if one calls withdraw instead of the user, the user needs to have given `approve` on the aToken to this contract).
+
+        // Assuming we have approval to spend aToken:
+        // We have the user send us the aToken or withdraw on their behalf if we can:
         address aTokenVolatile = _getAToken(data.volatileAsset);
         IERC20(aTokenVolatile).transferFrom(data.user, address(this), data.volatileAmount);
-        
-        // Ahora el contrato quema su propio aToken para retirar el token subyacente
+
+        // Now the contract burns its own aToken to withdraw the underlying token
         uint256 withdrawn = aavePool.withdraw(
             data.volatileAsset,
             data.volatileAmount,
             address(this)
         );
 
-        // 3. Swap: Volátil → Stablecoin (ej: WAVAX → USDC)
+        // 3. Swap: Volatile → Stablecoin (e.g., WAVAX → USDC)
         address[] memory path = new address[](2);
         path[0] = data.volatileAsset;
         path[1] = data.stablecoin;
@@ -189,33 +156,33 @@ contract StablecoinShieldStrategy is IPulsarStrategy, IFlashLoanSimpleReceiver {
         );
         uint256 stableReceived = amounts[amounts.length - 1];
 
-        // 4. Calcular el deficit para repagar el flashloan
+        // 4. Calculate deficit to repay flashloan
         uint256 totalOwed = amount + premium;
-        
-        // Como pedimos un flashloan grande (ej 600 USDC) pero el swap quizas devolvio 350 USDC
-        // Necesitamos retirar la diferencia del colateral del usuario (ya que le adelantamos 600 USDC en el paso 1)
+
+        // Since we took a large flashloan (e.g., 600 USDC) but the swap maybe returned 350 USDC
+        // We need to withdraw the difference from the user's collateral (since we advanced 600 USDC in step 1)
         if (totalOwed > stableReceived) {
             uint256 shortfall = totalOwed - stableReceived;
-            // Necesitamos la aprobacion del usuario (en aToken de la stablecoin) para retirar esta diferencia
+            // We need user approval (on aToken of the stablecoin) to withdraw this difference
             address aTokenStable = _getAToken(data.stablecoin);
             IERC20(aTokenStable).transferFrom(data.user, address(this), shortfall);
-            
+
             aavePool.withdraw(data.stablecoin, shortfall, address(this));
         } else if (stableReceived > totalOwed) {
-            // Si por alguna razon sacamos mas de lo prestado, se lo devolvemos al usuario depositandolo
+            // If for some reason we got more than borrowed, we return it to the user by depositing it
             uint256 remainder = stableReceived - totalOwed;
             IERC20(data.stablecoin).approve(address(aavePool), remainder);
             aavePool.supply(data.stablecoin, remainder, data.user, 0);
         }
-        
-        // 5. Aprobar repago de flashloan
+
+        // 5. Approve flashloan repayment
         IERC20(asset).approve(address(aavePool), totalOwed);
 
-        // El Guardian cobrara su fee desde la wallet del usuario porque se retorna `data.volatileAmount`
+        // Guardian will charge its fee from the user's wallet because we return `data.volatileAmount`
         return true;
     }
 
-    // Helper generico para encontrar el aToken
+    // Generic helper to find the aToken
     function _getAToken(address asset) internal view returns (address) {
         if (asset == 0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7) {
             return 0x6d80113e533a2C0fe82EaBD35f1875DcEA89Ea97; // aWAVAX

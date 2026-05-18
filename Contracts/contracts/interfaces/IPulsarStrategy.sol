@@ -3,21 +3,21 @@ pragma solidity ^0.8.24;
 
 /**
  * @title IPulsarStrategy
- * @notice Interface común que todos los contratos de estrategia de PULSAR deben implementar.
- *         El PulsarGuardian llama a `execute()` de forma genérica, sin importar qué estrategia sea.
+ * @notice Common interface that all PULSAR strategy contracts must implement.
+ *         PulsarGuardian calls `execute()` generically, regardless of which strategy it is.
  *
- * @dev Cada estrategia recibe los parámetros necesarios en `params` (codificados con abi.encode)
- *      porque cada una necesita datos diferentes. La interfaz es uniforme para que el Guardian
- *      no necesite saber los detalles internos de cada estrategia.
+ * @dev Each strategy receives necessary parameters in `params` (encoded with abi.encode)
+ *      because each needs different data. The interface is uniform so the Guardian
+ *      doesn't need to know the internal details of each strategy.
  */
 interface IPulsarStrategy {
     /**
-     * @notice Ejecuta la lógica de la estrategia para un usuario específico.
-     * @param user          La dirección del usuario cuya posición se protege.
-     * @param params        Datos extra codificados en bytes (abi.encode) que cada estrategia 
-     *                      decodifica según sus necesidades internas.
-     * @return amountProcessed  La cantidad total procesada (en token de deuda), utilizada por
-     *                          el Guardian para calcular el fee de éxito (0.5%).
+     * @notice Executes the strategy logic for a specific user.
+     * @param user          The address of the user whose position is being protected.
+     * @param params        Extra data encoded in bytes (abi.encode) that each strategy
+     *                      decodes according to its internal needs.
+     * @return amountProcessed  Total amount processed (in debt token), used by
+     *                          the Guardian to calculate the success fee (0.5%).
      */
     function execute(
         address user,
@@ -25,14 +25,14 @@ interface IPulsarStrategy {
     ) external returns (uint256 amountProcessed);
 
     /**
-     * @notice Devuelve el nombre legible de la estrategia.
-     * @return Nombre de la estrategia (ej: "Collateral Boost", "Flashloan Deleverage").
+     * @notice Returns the human-readable name of the strategy.
+     * @return Name of the strategy (e.g., "Collateral Boost", "Flashloan Deleverage").
      */
     function name() external pure returns (string memory);
 
     /**
-     * @notice Devuelve el ID numérico único de la estrategia.
-     * @return ID de la estrategia (1-6).
+     * @notice Returns the unique numeric ID of the strategy.
+     * @return Strategy ID (1-6).
      */
     function strategyId() external pure returns (uint8);
 }

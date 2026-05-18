@@ -4,10 +4,10 @@ pragma solidity ^0.8.24;
 import "forge-std/Test.sol";
 import "../contracts/core/PulsarGuardian.sol";
 
-// ─── Mock de Estrategia ───────────────────────────────────────────────────────
+// ─── Strategy Mock ───────────────────────────────────────────────────────
 /**
- * @dev Mock minimalista que implementa IPulsarStrategy.
- *      Devuelve un amountProcessed configurable para poder controlar el fee.
+ * @dev Minimal mock implementing IPulsarStrategy.
+ *      Returns a configurable amountProcessed to control the fee.
  */
 contract MockStrategy {
     uint256 public returnAmount;
@@ -29,10 +29,10 @@ contract MockStrategy {
     function strategyId() external pure returns (uint8) { return 99; }
 }
 
-// ─── Mock de Token ERC20 ─────────────────────────────────────────────────────
+// ─── ERC20 Token Mock ─────────────────────────────────────────────────────
 /**
- * @dev ERC20 minimalista sin OZ para el test. Acepta transferFrom sin validaciones
- *      para probar el flujo del fee de forma controlada.
+ * @dev Minimal ERC20 without OZ for testing. Accepts transferFrom without validations
+ *      to test the fee flow in a controlled way.
  */
 contract MockToken {
     mapping(address => uint256) public balanceOf;
@@ -66,21 +66,21 @@ contract MockToken {
     }
 }
 
-// ─── Test Suite Principal ─────────────────────────────────────────────────────
+// ─── Main Test Suite ─────────────────────────────────────────────────────
 /**
  * @title PulsarGuardianTest
- * @notice Tests comprehensivos para PulsarGuardian.sol usando Foundry.
+ * @notice Comprehensive tests for PulsarGuardian.sol using Foundry.
  *
- *         Cubre:
- *           1. Estado inicial y constantes
- *           2. Activación/desactivación del Guardian (modos)
- *           3. Whitelist de estrategias y autorización de agentes
- *           4. Treasury y fees (setters + validaciones)
- *           5. Preferencias de usuario
- *           6. executeStrategyAuto — flujo completo, fees, eventos, errores
- *           7. executeStrategyManual — flujo completo, fees, eventos, errores
- *           8. Tests de seguridad (onlyOwner, onlyAgent, reentrancy-guard)
- *           9. Fuzz tests para fees
+ *         Covers:
+ *           1. Initial state and constants
+ *           2. Guardian activation/deactivation (modes)
+ *           3. Strategy whitelist and agent authorization
+ *           4. Treasury and fees (setters + validations)
+ *           5. User preferences
+ *           6. executeStrategyAuto — full flow, fees, events, errors
+ *           7. executeStrategyManual — full flow, fees, events, errors
+ *           8. Security tests (onlyOwner, onlyAgent, reentrancy-guard)
+ *           9. Fuzz tests for fees
  */
 contract PulsarGuardianTest is Test {
 
@@ -94,29 +94,29 @@ contract PulsarGuardianTest is Test {
     address public agent;
     address public treasury;
 
-    // Valores de estrategia mock: procesa 1_000 USDC → fee = 0.5% = 5 USDC
+    // Mock strategy values: processes 1_000 USDC → fee = 0.5% = 5 USDC
     uint256 constant PROCESSED_AMOUNT = 1_000e6;
-    uint256 constant EXPECTED_AUTO_FEE = 5e6;    // 0.5% de 1000 USDC
+    uint256 constant EXPECTED_AUTO_FEE = 5e6;    // 0.5% of 1000 USDC
 
     // ─── Setup ─────────────────────────────────────────────────────────────
 
     function setUp() public {
-        owner    = address(this); // el deployer es el owner en Ownable
+        owner    = address(this); // deployer is owner in Ownable
         user1    = makeAddr("user1");
         user2    = makeAddr("user2");
         agent    = makeAddr("agent");
         treasury = makeAddr("treasury");
 
-        // Deploy contratos
+        // Deploy contracts
         guardian = new PulsarGuardian(treasury);
         strategy = new MockStrategy(PROCESSED_AMOUNT);
         usdc     = new MockToken();
 
-        // Fondear usuarios con USDC (para pagar fees)
+        // Fund users with USDC (to pay fees)
         usdc.mint(user1, 10_000e6);
         usdc.mint(user2, 10_000e6);
 
-        // Configurar guardian
+        // Configure guardian
         guardian.setAcceptedFeeToken(0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E, true);
         guardian.setStrategyWhitelist(address(strategy), true);
         guardian.setAgentAuthorization(agent, true);
@@ -124,7 +124,7 @@ contract PulsarGuardianTest is Test {
     }
 
     // =========================================================================
-    //  1. ESTADO INICIAL
+    //  1. INITIAL STATE
     // =========================================================================
 
     function test_InitialState() public view {
@@ -141,7 +141,7 @@ contract PulsarGuardianTest is Test {
     }
 
     // =========================================================================
-    //  2. ACTIVACIÓN Y MODOS
+    //  2. ACTIVATION AND MODES
     // =========================================================================
 
     function test_ActivateGuardianManual() public {
@@ -207,7 +207,7 @@ contract PulsarGuardianTest is Test {
     }
 
     // =========================================================================
-    //  3. WHITELIST Y AGENTES
+    //  3. WHITELIST AND AGENTS
     // =========================================================================
 
     function test_WhitelistStrategy() public {
@@ -319,7 +319,7 @@ contract PulsarGuardianTest is Test {
 
 
     // =========================================================================
-    //  5. PREFERENCIAS DE USUARIO
+    //  5. USER PREFERENCES
     // =========================================================================
 
     function test_SetPreferredStrategy() public {
@@ -339,7 +339,7 @@ contract PulsarGuardianTest is Test {
     //  6. EXECUTE STRATEGY AUTO
     // =========================================================================
 
-    /// @dev Setup helper: user1 activa modo AUTO y da allowance de USDC al guardian.
+    /// @dev Setup helper: user1 activates AUTO mode and gives USDC allowance to guardian.
     modifier withAutoUser() {
         vm.startPrank(user1);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
@@ -360,9 +360,9 @@ contract PulsarGuardianTest is Test {
             ""
         );
 
-        // Treasury recibe el 0.5% de PROCESSED_AMOUNT
+        // Treasury receives 0.5% of PROCESSED_AMOUNT
         assertEq(usdc.balanceOf(treasury), treasuryBefore + EXPECTED_AUTO_FEE);
-        // User paga el fee
+        // User pays the fee
         assertEq(usdc.balanceOf(user1), userBefore - EXPECTED_AUTO_FEE);
     }
 
@@ -375,7 +375,7 @@ contract PulsarGuardianTest is Test {
     }
 
     function test_RevertAuto_NotAgent() public withAutoUser {
-        vm.prank(user1); // usuario, NO agente
+        vm.prank(user1); // user, NOT agent
         vm.expectRevert(PulsarGuardian.NotAuthorizedAgent.selector);
         guardian.executeStrategyAuto(address(strategy), user1, address(usdc), "");
     }
@@ -388,7 +388,7 @@ contract PulsarGuardianTest is Test {
     }
 
     function test_RevertAuto_GuardianNotActive() public {
-        // user1 no tiene guardian
+        // user1 has no guardian
         
         vm.prank(agent);
         vm.expectRevert(PulsarGuardian.GuardianNotActive.selector);
@@ -396,14 +396,14 @@ contract PulsarGuardianTest is Test {
     }
 
     function test_RevertAuto_ZeroAmount() public withAutoUser {
-        strategy.setReturnAmount(0); // la estrategia devuelve 0
+        strategy.setReturnAmount(0); // strategy returns 0
 
         vm.prank(agent);
         vm.expectRevert(PulsarGuardian.ZeroAmount.selector);
         guardian.executeStrategyAuto(address(strategy), user1, address(usdc), "");
     }
 
-    /// @notice Si feeToken es address(0), no intenta cobrar el fee (lo ignora silenciosamente).
+    /// @notice If feeToken is address(0), it does not attempt to collect the fee (silently ignores).
     function test_Auto_NoFeeIfTokenZero() public withAutoUser {
         uint256 treasuryBefore = usdc.balanceOf(treasury);
 
@@ -425,7 +425,7 @@ contract PulsarGuardianTest is Test {
     //  7. EXECUTE STRATEGY MANUAL
     // =========================================================================
 
-    /// @dev Setup helper: user1 activa modo MANUAL y da allowance.
+    /// @dev Setup helper: user1 activates MANUAL mode and gives allowance.
     modifier withManualUser() {
         vm.startPrank(user1);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.MANUAL);
@@ -448,7 +448,7 @@ contract PulsarGuardianTest is Test {
     }
 
     function test_RevertManual_WrongMode_Auto() public {
-        // user1 tiene modo AUTO, no MANUAL
+        // user1 has AUTO mode, not MANUAL
         vm.prank(user1);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
 
@@ -486,7 +486,7 @@ contract PulsarGuardianTest is Test {
     // =========================================================================
 
     /**
-     * @notice El contrato constructor rechaza treasury = address(0).
+     * @notice The constructor contract rejects treasury = address(0).
      */
     function test_RevertConstructorZeroTreasury() public {
         vm.expectRevert(PulsarGuardian.InvalidTreasury.selector);
@@ -494,11 +494,11 @@ contract PulsarGuardianTest is Test {
     }
 
     /**
-     * @notice executeStrategyAuto NO puede ser llamado recursivamente (ReentrancyGuard).
-     *         Simulamos una estrategia que intenta re-entrar al guardian.
+     * @notice executeStrategyAuto CANNOT be called recursively (ReentrancyGuard).
+     *         We simulate a strategy that attempts to re-enter the guardian.
      */
     function test_ReentrancyGuardOnAuto() public {
-        // Creamos una estrategia que intenta llamar executeStrategyAuto de vuelta
+        // Create a strategy that attempts to call executeStrategyAuto back
         ReentrantMockStrategy reentrant = new ReentrantMockStrategy(address(guardian));
         guardian.setStrategyWhitelist(address(reentrant), true);
 
@@ -517,7 +517,7 @@ contract PulsarGuardianTest is Test {
     // =========================================================================
 
     /**
-     * @notice El fee automático siempre es exactamente el 0.5% del monto procesado.
+     * @notice The automatic fee is always exactly 0.5% of the processed amount.
      */
     function testFuzz_AutoFeeCalculation(uint128 amount) public {
         vm.assume(amount > 0);
@@ -527,7 +527,7 @@ contract PulsarGuardianTest is Test {
         vm.prank(user1);
         guardian.activateGuardian(PulsarGuardian.GuardianMode.AUTOMATIC);
 
-        // Fondear user1 con suficiente USDC para cualquier fee
+        // Fund user1 with enough USDC for any fee
         usdc.mint(user1, type(uint128).max);
         vm.prank(user1);
         usdc.approve(address(guardian), type(uint256).max);
@@ -546,7 +546,7 @@ contract PulsarGuardianTest is Test {
 
 // ─── Helper: Estrategia Reentrante ───────────────────────────────────────────
 /**
- * @dev Estrategia maliciosa que intenta re-entrar al guardian durante su ejecución.
+ * @dev Malicious strategy that attempts to re-enter the guardian during execution.
  *      Usada para verificar que ReentrancyGuard funciona correctamente.
  */
 contract ReentrantMockStrategy {
@@ -557,7 +557,7 @@ contract ReentrantMockStrategy {
     }
 
     function execute(address user, bytes calldata) external returns (uint256) {
-        // Intenta re-entrar al guardian — debe fallar por ReentrancyGuard
+        // Attempts to re-enter guardian — must fail due to ReentrancyGuard
         guardian.executeStrategyAuto(address(this), user, address(0), "");
         return 1e6;
     }

@@ -20,7 +20,7 @@ export function PositionDetailsModal({
         className="fixed inset-0 bg-black/40 backdrop-blur-md"
         onClick={onClose}
       />
-      <div className="bg-white border-t-5 grid gap-8 border-orange-400 rounded-4xl p-8 max-w-lg w-full shadow-2xl relative z-50 overflow-hidden animate-in fade-in zoom-in duration-300">
+      <div className="bg-white border-t-5 grid gap-8 border-orange-400 rounded-[2.5rem] p-6 pb-8 max-w-lg w-full shadow-2xl relative z-50 overflow-hidden animate-in fade-in zoom-in duration-300">
         <div className="flex justify-between items-start border border-gray-100 rounded-3xl bg-gray-50/50">
           <div className="flex items-center gap-2">
             <div className="p-4 items-center">
@@ -50,7 +50,7 @@ export function PositionDetailsModal({
           </div>
         </div>
 
-        <div className="grid pe-3 sm:pe-0 grid-cols-1 sm:grid-cols-2 gap-12  max-h-[400px] overflow-y-auto">
+        <div className="grid pe-3 sm:pe-0 grid-cols-1 sm:grid-cols-2 gap-10  max-h-[400px] overflow-y-auto">
           <div>
             <h4 className="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
               Supplied
